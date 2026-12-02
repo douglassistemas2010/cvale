@@ -9,6 +9,36 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Relatório HTML compartilhável, correções de data e migração removida (02/12/2026)
+
+- **Botão "Relatório HTML"** (`#btnExportHtml`, ao lado de Exportar): `exportarRelatorioHtml()` em `app.js` chama
+  `RelatorioHtml.gerar()` (`relatorio-html.js`, carregado depois do `app.js`) e baixa `panorama_demandas_AAAA-MM-DD.html`.
+  Arquivo único (~100 KB): CSS, JS, ícones SVG, gráficos e os dados (JSON escapado) ficam dentro dele; abre offline e sem
+  login. O histórico de auditoria NÃO entra (deixa leve); notas/interações entram. A fonte Plus Jakarta Sans vem do
+  Google Fonts só se houver internet (offline cai na Segoe UI).
+- **Conteúdo**: KPIs (total, em aberto, em teste, atrasadas, críticas/alta, concluídas), gráficos (rosca por frente,
+  status, categoria, prazo + prioridade), resumo por frente (card clicável filtra a lista) e **lista de demandas por
+  frente → categoria** em linhas expansíveis. Filtros: busca sem acento, chips de frente/categoria, "Mostrar
+  concluídas", expandir tudo, imprimir/PDF. Cada linha tem o nº e o botão **Central** que abrem o chamado em
+  `suporte.cvale.com.br` (mesma regra de `urlCentralServicos`; sem nº válido mostra "sem chamado").
+- **Datas no cabeçalho**: "Dados atualizados em" (`atualizado_em` do Supabase, lido em `SupabaseRepo.buscar()` e
+  guardado em `dadosAtualizadoEm`; sem ele usa o registro mais recente do histórico/notas e rotula "Último registro em"),
+  "Relatório gerado em" e a data de referência dos prazos (fotografia: não muda conforme o dia em que for aberto).
+- **Visual**: segue o padrão oficial das apresentações C.Vale (capa navy com cards de vidro, kicker ciano, painéis
+  arredondados, paleta navy/azul/ciano/dourado, Plus Jakarta Sans). Uso previsto só em desktop; o CSS tem ajustes
+  para tela estreita, mas não foram validados.
+- **Bug crítico removido**: `ajustarVencimentosAtrasados()` (migração pontual de 28/08/2026) rodava a cada login e
+  regravava o vencimento de toda demanda atrasada para 21–25/09/2026, destruindo prazos reais. Foi removida. **Conferir
+  no Supabase** se há vencimentos concentrados entre 21 e 25/09/2026 (não deu para verificar: Supabase inacessível
+  do ambiente de desenvolvimento).
+- **Data local**: novo helper `dataLocalISO()` substitui `toISOString().split('T')[0]` (UTC: depois das 21h a data virava
+  o dia seguinte) em `Demanda.hoje()`, nome do Excel, data de abertura padrão e linha HOJE da Timeline.
+- Ícones `lock`, `unlock` e `share` adicionados ao `ICONS`.
+- **Não validado**: dados reais (teste feito com 6 demandas do localStorage), exportação Excel (depende da CDN).
+- **Pendências sugeridas**: `CockpitAuth` usa `prompt`/`alert` nativos (contraria a regra de mensagens próprias);
+  status padrão 'Novo' fora de `STATUS`; código morto (`concluirDemanda`, `reabrirDemanda`, `mudarStatusDemanda`,
+  `atualizarProgresso`).
+
 ## Busca de demandas, abas do menu e rolagem horizontal (27/11/2026)
 
 - **Busca** (`demandaCorrespondeBusca` em `app.js`, usada pelo filtro de Demandas e pelo da Timeline): cada

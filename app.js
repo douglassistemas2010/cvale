@@ -151,6 +151,13 @@
             return `<div class="progress-bar"><div class="progress-fill" style="width: ${largura}%;${estiloCor}"></div></div>`;
         }
 
+        // Data de hoje (ou de `data`) no fuso LOCAL, em AAAA-MM-DD. toISOString() usa UTC e,
+        // no Brasil (UTC-3), depois das 21h já devolve o dia seguinte.
+        function dataLocalISO(data = new Date()) {
+            const d = new Date(data);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
         // Fallback local esvaziado de propósito: os dados reais moram no Supabase
         // (cvale.cockpit_estado) e não devem ficar embutidos neste repositório público.
         const SEED_DEMANDAS = [];
@@ -267,7 +274,7 @@
             }
 
             hoje() {
-                return new Date().toISOString().split('T')[0];
+                return dataLocalISO();
             }
 
             obterSLARestante() {
@@ -432,12 +439,12 @@
                 if (!supabaseClient) return null;
                 const { data, error } = await supabaseClient
                     .from('cockpit_estado')
-                    .select('dados, kanban_order')
+                    .select('dados, kanban_order, atualizado_em')
                     .eq('id', 1)
                     .maybeSingle();
                 if (error) throw error;
                 if (!data || !data.dados || data.dados.length === 0) return null;
-                return { demandas: data.dados, kanbanOrder: data.kanban_order };
+                return { demandas: data.dados, kanbanOrder: data.kanban_order, atualizadoEm: data.atualizado_em || null };
             },
 
             // Grava o estado completo (upsert da linha única id=1). Nunca lança —
@@ -509,58 +516,9 @@
                 }
             }
 
-            // ===== Migração pontual (28/08/2026) =====
-            // Demandas com vencimento no passado e status diferente de "Concluído" ganham
-            // uma nova data dentro da última semana de setembro/2026 (seg 21/09 a sex 25/09).
-            // Critério pedido foi "complexidade", mas no dado real quase 100% das demandas
-            // atrasadas estão com complexidade = "Média" (campo pouco preenchido/diferenciado
-            // até hoje) — usar só ele faria quase todas caírem exatamente no mesmo dia, sem a
-            // variação que foi pedida. Por isso a prioridade entra como critério de desempate
-            // dentro da complexidade: quanto maior o peso (mais complexa e/ou mais prioritária),
-            // mais tarde na semana ela cai — reflete a ideia de "precisa de mais prazo".
-            // Só roda em modo edição (usuário logado), pois a gravação exige autenticação (RLS).
-            // Depois de corrigidas, as datas deixam de estar no passado e a checagem naturalmente
-            // para de encontrar novos candidatos, sem precisar de flag de controle.
-            ajustarVencimentosAtrasados() {
-                if (typeof CockpitAuth === 'undefined' || !CockpitAuth.estaLogado()) return;
-
-                const DIAS_ULTIMA_SEMANA_SETEMBRO = ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25']; // seg a sex
-                const PESO_COMPLEXIDADE = { 'baixa': 1, 'media': 2, 'alta': 3, 'muito alta': 4, 'critica': 4 };
-                const PESO_PRIORIDADE = { 'baixa': 1, 'media': 2, 'alta': 3, 'critica': 4 };
-                const normalizar = (s) => String(s || '').trim().toLowerCase()
-                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-                const hoje = new Date();
-                hoje.setHours(0, 0, 0, 0);
-
-                const atrasadas = this.demandas.filter(d => {
-                    if (!d.vencimento || d.status === 'Concluído') return false;
-                    const venc = new Date(d.vencimento + 'T00:00:00');
-                    return !isNaN(venc.getTime()) && venc < hoje;
-                });
-                if (atrasadas.length === 0) return;
-
-                // Ordena por peso (complexidade em primeiro lugar, prioridade desempata)
-                // e distribui em ordem crescente pelos dias da última semana de setembro.
-                const pontuada = atrasadas.map(d => ({
-                    demanda: d,
-                    peso: (PESO_COMPLEXIDADE[normalizar(d.complexidade)] || 2) * 10
-                        + (PESO_PRIORIDADE[normalizar(d.prioridade)] || 2)
-                }));
-                pontuada.sort((a, b) => a.peso - b.peso);
-
-                pontuada.forEach((item, i) => {
-                    const indiceDia = Math.min(
-                        DIAS_ULTIMA_SEMANA_SETEMBRO.length - 1,
-                        Math.floor((i / pontuada.length) * DIAS_ULTIMA_SEMANA_SETEMBRO.length)
-                    );
-                    item.demanda.vencimento = DIAS_ULTIMA_SEMANA_SETEMBRO[indiceDia];
-                });
-
-                this.salvarDados();
-                this.renderizar();
-                this.mostrarToast(`📅 ${pontuada.length} demanda(s) atrasada(s) reagendada(s) para a última semana de setembro`, 'info');
-            }
+            // Removida (02/12/2026): a migração pontual ajustarVencimentosAtrasados() (28/08/2026)
+            // continuava rodando a cada login e regravava o vencimento de TODA demanda atrasada para
+            // 21–25/09/2026 — já no passado —, apagando o prazo real a cada abertura.
 
             carregarTema() {
                 // Sempre abre no tema claro; o botão de tema vale apenas durante a sessão aberta.
@@ -711,6 +669,7 @@
                         return new Demanda(d);
                     });
                     this.kanbanOrderSalva = resultado.kanbanOrder;
+                    this.dadosAtualizadoEm = resultado.atualizadoEm;
 
                     const { demandasLocal, demandasSeed } = this.lerFontesLocais();
                     this.demandas = this.mesclarFontes(demandasServidor, demandasLocal, demandasSeed);
@@ -727,8 +686,6 @@
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.demandas));
                     }
                 }
-
-                this.ajustarVencimentosAtrasados();
 
                 // Tarefas pessoais do Planner (tabela privada; só com login)
                 this.sincronizarPlanner();
@@ -936,6 +893,7 @@
                 // Salva no Supabase (banco na nuvem). Escrita exige login (RLS em schema.sql) —
                 // sem login, o app continua funcionando só com o backup local (localStorage).
                 const resultado = await SupabaseRepo.salvar(this.demandas, this.kanbanOrderSalva);
+                if (resultado.ok) this.dadosAtualizadoEm = new Date().toISOString();
                 if (!resultado.ok && typeof CockpitAuth !== 'undefined' && !CockpitAuth.estaLogado()) {
                     this.mostrarToast('📖 Somente leitura: entre no modo edição para salvar no servidor', 'warning');
                 }
@@ -1011,6 +969,7 @@
 
                 // Exportar/Importar
                 document.getElementById('btnExportDemandas').addEventListener('click', () => this.exportarDemandas());
+                document.getElementById('btnExportHtml').addEventListener('click', () => this.exportarRelatorioHtml());
                 document.getElementById('btnImportDemandas').addEventListener('click', () => document.getElementById('inputImportFile').click());
                 document.getElementById('inputImportFile').addEventListener('change', (e) => this.importarDemandas(e));
                 
@@ -1589,7 +1548,7 @@
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = `demandas_cockpit_${new Date().toISOString().split('T')[0]}.xlsx`;
+                    a.download = `demandas_cockpit_${dataLocalISO()}.xlsx`;
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
@@ -1597,6 +1556,61 @@
                     this.mostrarToast(`${total} demandas exportadas para Excel!`, 'success');
                 } catch (err) {
                     this.mostrarToast('Erro ao gerar o Excel: ' + (err.message || err), 'error');
+                }
+            }
+
+            // Quando os dados foram atualizados: gravação no Supabase (atualizado_em) ou, sem ela,
+            // o registro mais recente (histórico/interações) das demandas carregadas.
+            dataDosDados() {
+                if (this.dadosAtualizadoEm) return { em: this.dadosAtualizadoEm, origem: 'servidor' };
+                let maior = 0;
+                this.demandas.forEach(d => {
+                    [...(d.historico || []), ...(d.notas || [])].forEach(r => {
+                        const t = Date.parse(r && r.em);
+                        if (t > maior) maior = t;
+                    });
+                });
+                return maior ? { em: new Date(maior).toISOString(), origem: 'registro' } : { em: null, origem: '' };
+            }
+
+            // Relatório HTML compartilhável (arquivo único, sem dependências): KPIs, gráficos e lista
+            // por frente/categoria com os dados embutidos. Gerador em relatorio-html.js.
+            async exportarRelatorioHtml() {
+                if (typeof RelatorioHtml === 'undefined') {
+                    this.mostrarToast('Gerador do relatório não carregado. Recarregue a página.', 'error');
+                    return;
+                }
+                if (!this.demandas.length) {
+                    this.mostrarToast('Não há demandas para gerar o relatório.', 'warning');
+                    return;
+                }
+                try {
+                    const dados = this.dataDosDados();
+                    const html = RelatorioHtml.gerar(this.demandas, {
+                        responsavel: document.querySelector('.header-subtitle')?.textContent.trim() || '',
+                        dadosAtualizadoEm: dados.em,
+                        dadosOrigem: dados.origem,
+                        logo: await RelatorioHtml.carregarLogo('LOGO_padrao.png'),
+                        tipos: TIPOS,
+                        prioridades: PRIORIDADES,
+                        coresStatus: CORES_STATUS,
+                        coresTipo: CORES_TIPO,
+                        statusTeste: STATUS_GRUPO_TESTE,
+                        progresso: progressoExibido,
+                        urlTicket: urlCentralServicos
+                    });
+                    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `panorama_demandas_${dataLocalISO()}.html`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    this.mostrarToast(`Relatório HTML gerado com ${this.demandas.length} demandas (${Math.round(blob.size / 1024)} KB)`, 'success');
+                } catch (err) {
+                    this.mostrarToast('Erro ao gerar o relatório HTML: ' + (err.message || err), 'error');
                 }
             }
 
@@ -1761,7 +1775,7 @@
                 document.getElementById('numeroOrdem').value = 1;
                 document.getElementById('prioridade').value = 'Média';
                 document.getElementById('status').value = 'Pendente';
-                document.getElementById('dataAbertura').value = new Date().toISOString().split('T')[0];
+                document.getElementById('dataAbertura').value = dataLocalISO();
                 // Excluir só faz sentido numa demanda já existente
                 document.getElementById('btnExcluirDemanda').style.display = 'none';
                 this.demandaModal = null;
@@ -4308,7 +4322,7 @@
                 html += '<div class="timeline-rows-container">';
 
                 // Linha HOJE
-                const hojePos = this._timelinePosicaoData(hoje.toISOString().split('T')[0], intervalo);
+                const hojePos = this._timelinePosicaoData(dataLocalISO(hoje), intervalo);
                 if (hojePos !== null && hojePos >= 0 && hojePos <= 1) {
                     html += `<div class="timeline-today-line" style="left:calc(520px + (100% - 520px) * ${hojePos.toFixed(4)});">`;
                     html += '<div class="timeline-today-label">HOJE</div>';
@@ -4779,6 +4793,9 @@
             x: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
             copy: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>',
             download: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
+            lock: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+            unlock: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>',
+            share: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>',
             upload: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>',
             trash: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>',
             edit: '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
