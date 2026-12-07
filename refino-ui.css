@@ -657,3 +657,26 @@ body[class*="theme-"] .tabs .tab.active:hover {
     .tabs .tab.active svg,
     .tab-content:not(.hidden) { animation: none; }
 }
+
+/* ---------- Aviso de sincronização (servidor fora / alterações só neste navegador) ---------- */
+.aviso-sync {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(217, 154, 11, 0.45);
+    background: rgba(245, 194, 66, 0.14);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+.aviso-sync[hidden] { display: none; }
+.aviso-sync-icone { width: 1.2rem; height: 1.2rem; flex: 0 0 auto; color: var(--warning); }
+.aviso-sync-texto { flex: 1 1 auto; }
+.aviso-sync-btn { flex: 0 0 auto; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
+@media (max-width: 640px) {
+    .aviso-sync { flex-wrap: wrap; }
+    .aviso-sync-btn { width: 100%; }
+}

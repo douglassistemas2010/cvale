@@ -9,6 +9,29 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Dados divergentes entre rede C.Vale e casa — sincronização com pendências (07/12/2026)
+
+- **Incidente**: em 07/12 o app mostrou 93 demandas (68 ativas) contra 82 (45 ativas) de 04/12. Na rede da
+  C.Vale o Supabase não responde (`*.supabase.co` e/ou `cdn.jsdelivr.net`); a gravação falhava **em silêncio** e
+  as alterações de 26/11 a 04/12 ficaram só no localStorage do Edge. Em casa (VPN com saída direta pelo Wi-Fi) o
+  servidor respondeu com a versão antiga, que vencia a mescla; o app ainda trouxe de volta 11 demandas excluídas
+  (vindas da cópia local) e **regravou tudo automaticamente na abertura**. Perdidos: 31 demandas alteradas
+  (12 concluídas reabertas) e ~102 registros de histórico/notas de 26/11 a 30/11.
+- **Correção** (`app.js`, `supabase-config.js`): estado `demandas_sync` no localStorage (`pendente`, `base` =
+  `atualizado_em` da última sincronização, `alteradoEm`). Regras em `aplicarRetornoServidor()`:
+  servidor fora → cópia local + faixa de aviso (`#avisoSync`); sem pendência → servidor vale inteiro (nada
+  "ressuscita" do cache); pendência e servidor intacto → cópia local vale e é enviada; pendência e servidor
+  alterado → popup de conflito (a versão descartada vai para o histórico de backups). A abertura **não regrava
+  mais** sem pendência. Falha de gravação logado agora avisa e marca pendência; reenvio automático em `online`,
+  ao voltar para a aba e a cada 2 min ("Tentar agora" na faixa). `supabase-config.js` não quebra mais se a CDN
+  não carregar (cliente `null` → tratado como servidor fora).
+- **Restauração**: Ctrl+Alt+B (modo edição) escolhe um `.json` de backup, mostra prévia, baixa a versão atual e
+  grava. Backup de 04/12 (82 demandas) extraído do localStorage do Edge.
+- Validado em Edge headless: abertura normal, Supabase bloqueado, CDN bloqueada, pendência com servidor
+  intacto e conflito. Não validado: gravação real (exige login) e o teste dentro da rede C.Vale.
+- **Pendente**: pedir ao TI liberação de `chnebivdbwabitgvmkat.supabase.co` e `cdn.jsdelivr.net` na rede C.Vale;
+  sem isso, no escritório o app funciona só com a cópia local e sincroniza quando abrir fora.
+
 ## Relatório HTML compartilhável, correções de data e migração removida (02/12/2026)
 
 - **Botão "Relatório HTML"** (`#btnExportHtml`, ao lado de Exportar): `exportarRelatorioHtml()` em `app.js` chama

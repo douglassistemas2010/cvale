@@ -11,9 +11,17 @@ const SUPABASE_ANON_KEY = 'sb_publishable_u5aedyAAum54EeiDdk4vBQ_E6JQmzRL';
 // db.schema: 'cvale' — este app usa uma gaveta (schema) própria dentro do
 // banco-principal compartilhado, em vez do schema "public" padrão. O schema
 // "cvale" também precisa estar em Project Settings > API > Exposed schemas.
-const supabaseClient = (SUPABASE_URL.startsWith('http'))
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: 'cvale' } })
-    : null;
+// Se a biblioteca (CDN jsdelivr) não carregar — rede bloqueada ou sem internet —, o cliente fica
+// null em vez de quebrar este arquivo (antes o erro deixava CockpitAuth/supabaseClient inacessíveis
+// e toda gravação falhava em silêncio). O app mostra o aviso de "sem conexão com o servidor".
+const supabaseClient = (() => {
+    if (!SUPABASE_URL.startsWith('http')) return null;
+    if (!window.supabase) {
+        console.warn('⚠️ Biblioteca do Supabase não carregou (CDN bloqueada ou sem rede).');
+        return null;
+    }
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { db: { schema: 'cvale' } });
+})();
 
 if (!supabaseClient) {
     console.warn('⚠️ Supabase não configurado (supabase-config.js). Rodando apenas com localStorage/SEED.');

@@ -13,6 +13,11 @@
         const BACKUP_KEY = 'demandas_backup'; // Backup de segurança
         const BACKUP_HISTORY_KEY = 'demandas_backup_history'; // Histórico de backups (últimos 5)
         const MIN_DEMANDAS_SEGURO = 39; // Número mínimo de demandas - NUNCA deve ficar abaixo disso
+        // Estado da sincronização com o servidor neste navegador:
+        // { pendente: há alteração que não chegou ao servidor, base: atualizado_em do servidor na
+        //   última sincronização bem-sucedida, alteradoEm: quando a primeira pendência foi gravada }
+        const SYNC_STATE_KEY = 'demandas_sync';
+        const INTERVALO_REENVIO_MS = 2 * 60 * 1000;
 
         // ====== MAPA DE CAMPOS PARA EXPORTAÇÃO/IMPORTAÇÃO EXCEL ======
         // Fonte única de verdade: define a ordem das colunas e o rótulo (cabeçalho)
@@ -436,7 +441,8 @@
             // sem linha salva ainda). Deixa o erro propagar — quem chama decide o
             // que fazer (carregarDados() tem outras fontes de fallback).
             async buscar() {
-                if (!supabaseClient) return null;
+                // Sem cliente = biblioteca do Supabase não carregou (CDN bloqueada/sem rede): é falha, não "banco vazio".
+                if (!supabaseClient) throw new Error('Biblioteca do Supabase não carregou');
                 const { data, error } = await supabaseClient
                     .from('cockpit_estado')
                     .select('dados, kanban_order, atualizado_em')
@@ -453,16 +459,17 @@
             async salvar(demandas, kanbanOrder) {
                 if (!supabaseClient) return { ok: false, motivo: 'sem_cliente' };
                 try {
+                    const atualizadoEm = new Date().toISOString();
                     const { error } = await supabaseClient
                         .from('cockpit_estado')
                         .upsert({
                             id: 1,
                             dados: demandas,
                             kanban_order: kanbanOrder || null,
-                            atualizado_em: new Date().toISOString()
+                            atualizado_em: atualizadoEm
                         });
                     if (error) throw error;
-                    return { ok: true };
+                    return { ok: true, atualizadoEm };
                 } catch (err) {
                     console.warn('⚠️ Supabase indisponível ou sem permissão de escrita (faça login):', err.message || err);
                     return { ok: false, motivo: 'erro', erro: err };
@@ -653,42 +660,237 @@
                 this.demandas = this.mesclarFontes([], demandasLocal, demandasSeed);
             }
 
-            // Em segundo plano: consulta sessão + Supabase em paralelo, mescla (Supabase vence)
-            // e atualiza a tela só quando os dados chegam.
+            // Em segundo plano: consulta sessão + Supabase em paralelo e decide qual versão vale
+            // (ver aplicarRetornoServidor). Atualiza a tela só quando os dados chegam.
             async sincronizarComServidor() {
-                let resultado = null;
-                const [, retornoBusca] = await Promise.allSettled([
-                    (typeof CockpitAuth !== 'undefined') ? CockpitAuth.inicializar() : null,
-                    SupabaseRepo.buscar()
-                ]);
-                if (retornoBusca.status === 'fulfilled') resultado = retornoBusca.value;
-
-                if (resultado) {
-                    const demandasServidor = resultado.demandas.map(d => {
-                        d.status = this.migrarStatus(d.status);
-                        return new Demanda(d);
-                    });
-                    this.kanbanOrderSalva = resultado.kanbanOrder;
-                    this.dadosAtualizadoEm = resultado.atualizadoEm;
-
-                    const { demandasLocal, demandasSeed } = this.lerFontesLocais();
-                    this.demandas = this.mesclarFontes(demandasServidor, demandasLocal, demandasSeed);
+                this.sincronizandoDemandas = true;
+                try {
+                    const [, retornoBusca] = await Promise.allSettled([
+                        (typeof CockpitAuth !== 'undefined') ? CockpitAuth.inicializar() : null,
+                        SupabaseRepo.buscar()
+                    ]);
+                    await this.aplicarRetornoServidor(retornoBusca);
+                } finally {
+                    this.sincronizandoDemandas = false;
                 }
-
-                this.renderizar();
-
-                // Logado: grava o conjunto mesclado no servidor (sem travar a tela).
-                // Somente leitura: só atualiza o cache local (evita requisição 401 e aviso a cada abertura).
-                if (this.demandas.length > 0) {
-                    if (typeof CockpitAuth !== 'undefined' && CockpitAuth.estaLogado()) {
-                        this.salvarDados();
-                    } else {
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.demandas));
-                    }
-                }
+                this.vigiarPendencias();
 
                 // Tarefas pessoais do Planner (tabela privada; só com login)
                 this.sincronizarPlanner();
+            }
+
+            // Decide qual versão vale depois de consultar o servidor (07/12/2026). Antes o servidor
+            // sempre vencia e a abertura regravava tudo: alterações feitas numa rede onde o Supabase
+            // não responde ficavam só no navegador e eram sobrescritas pela versão antiga do servidor
+            // ao abrir em outra rede, e demandas excluídas voltavam a partir da cópia local.
+            // - servidor fora: mantém a cópia local e mostra o aviso (alterações seguem guardadas aqui);
+            // - sem pendência neste navegador: o servidor vale inteiro (nada "ressuscita" do cache local);
+            // - com pendência e servidor intacto desde a última sincronização: esta cópia vale e é enviada;
+            // - com pendência e servidor alterado em outro lugar: o usuário escolhe (popup).
+            async aplicarRetornoServidor(retornoBusca) {
+                if (retornoBusca.status !== 'fulfilled') {
+                    const motivo = retornoBusca.reason?.message || String(retornoBusca.reason || '');
+                    console.warn('⚠️ Servidor indisponível — usando a cópia deste navegador:', motivo);
+                    this.servidorOffline = true;
+                    this.atualizarAvisoSync();
+                    return;
+                }
+                this.servidorOffline = false;
+                const resultado = retornoBusca.value;
+                const sync = this.lerEstadoSync();
+                const { demandasLocal, demandasSeed } = this.lerFontesLocais();
+                const temPendencia = !!sync.pendente && demandasLocal.length > 0;
+
+                if (!resultado) {
+                    // Servidor sem dados: a cópia local é a única fonte.
+                    if (demandasLocal.length && this.podeGravar()) await this.salvarDados();
+                    this.atualizarAvisoSync();
+                    return;
+                }
+
+                const demandasServidor = resultado.demandas.map(d => {
+                    d.status = this.migrarStatus(d.status);
+                    return new Demanda(d);
+                });
+                this.kanbanOrderSalva = resultado.kanbanOrder;
+
+                let manterLocal = false;
+                let houveConflito = false;
+                if (temPendencia) {
+                    const servidorIntacto = !!sync.base && Date.parse(sync.base) === Date.parse(resultado.atualizadoEm);
+                    houveConflito = !servidorIntacto;
+                    manterLocal = servidorIntacto || await this.perguntarConflito(demandasLocal, demandasServidor, sync, resultado.atualizadoEm);
+                }
+
+                if (manterLocal) {
+                    if (houveConflito) this.criarBackup('versao_servidor_descartada', demandasServidor);
+                    this.demandas = this.mesclarFontes(demandasLocal, demandasLocal, demandasSeed);
+                    this.renderizar();
+                    if (this.podeGravar()) await this.salvarDados();
+                } else {
+                    if (temPendencia) this.criarBackup('versao_local_descartada', demandasLocal);
+                    this.dadosAtualizadoEm = resultado.atualizadoEm;
+                    this.demandas = this.mesclarFontes(demandasServidor, [], demandasSeed);
+                    this.recuperarReferenciasDoLocal(this.demandas, demandasLocal);
+                    this.gravarEstadoSync({ pendente: false, base: resultado.atualizadoEm, alteradoEm: null });
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.demandas));
+                    this.renderizar();
+                }
+                this.atualizarAvisoSync();
+            }
+
+            // Popup de conflito: true = manter a versão deste navegador; false = usar a do servidor.
+            perguntarConflito(local, servidor, sync, atualizadoServidor) {
+                const ativas = (lista) => lista.filter(d => d.status !== 'Concluído').length;
+                return this.mostrarConfirmacao({
+                    icon: '🔀',
+                    title: 'Duas versões diferentes',
+                    message: `Este navegador tem alterações que não chegaram ao servidor (${local.length} demandas, ${ativas(local)} ativas, desde ${this.formatarDataHoraSync(sync.alteradoEm)}). `
+                        + `O servidor também foi alterado em outro lugar (${servidor.length} demandas, ${ativas(servidor)} ativas, em ${this.formatarDataHoraSync(atualizadoServidor)}). `
+                        + 'Qual versão manter? A outra fica guardada no histórico de backups deste navegador.',
+                    confirmText: 'Manter deste navegador',
+                    cancelText: 'Usar do servidor'
+                });
+            }
+
+            formatarDataHoraSync(iso) {
+                const data = iso ? new Date(iso) : null;
+                if (!data || isNaN(data)) return 'data desconhecida';
+                return data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            }
+
+            podeGravar() {
+                return typeof CockpitAuth !== 'undefined' && CockpitAuth.estaLogado();
+            }
+
+            lerEstadoSync() {
+                try {
+                    return JSON.parse(localStorage.getItem(SYNC_STATE_KEY) || 'null') || {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            gravarEstadoSync(mudancas) {
+                localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({ ...this.lerEstadoSync(), ...mudancas }));
+            }
+
+            // Reenvia sozinho quando a conexão volta: evento online, ao voltar para a aba e a cada 2 min.
+            vigiarPendencias() {
+                if (this.vigiaPendenciasInstalada) return;
+                this.vigiaPendenciasInstalada = true;
+                const tentar = () => this.tentarEnviarPendentes();
+                window.addEventListener('online', tentar);
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') tentar();
+                });
+                setInterval(tentar, INTERVALO_REENVIO_MS);
+            }
+
+            async tentarEnviarPendentes() {
+                if (this.sincronizandoDemandas) return;
+                if (!this.lerEstadoSync().pendente && !this.servidorOffline) return;
+                this.sincronizandoDemandas = true;
+                try {
+                    const [retornoBusca] = await Promise.allSettled([SupabaseRepo.buscar()]);
+                    await this.aplicarRetornoServidor(retornoBusca);
+                } finally {
+                    this.sincronizandoDemandas = false;
+                }
+            }
+
+            // Faixa abaixo do cabeçalho: aparece só quando o servidor não responde ou há alterações
+            // que ainda não chegaram a ele (antes essa falha era silenciosa).
+            atualizarAvisoSync() {
+                const el = document.getElementById('avisoSync');
+                if (!el) return;
+                const sync = this.lerEstadoSync();
+                const desde = this.formatarDataHoraSync(sync.alteradoEm);
+                let texto = '';
+                if (this.servidorOffline) {
+                    texto = 'Sem conexão com o servidor nesta rede: mostrando a cópia salva neste navegador.';
+                    texto += sync.pendente
+                        ? ` Há alterações guardadas só aqui (desde ${desde}); elas serão enviadas quando a conexão voltar.`
+                        : ' O que for alterado agora fica guardado aqui e é enviado quando a conexão voltar.';
+                } else if (sync.pendente) {
+                    texto = this.podeGravar()
+                        ? `Há alterações deste navegador ainda não enviadas ao servidor (desde ${desde}).`
+                        : `Há alterações deste navegador ainda não enviadas ao servidor (desde ${desde}). Entre no modo edição (Ctrl+Alt+L) para enviar.`;
+                }
+                el.hidden = !texto;
+                if (!texto) {
+                    el.innerHTML = '';
+                    return;
+                }
+                const mostrarBotao = this.servidorOffline || this.podeGravar();
+                el.innerHTML = `<i data-lucide="cloud-off" class="aviso-sync-icone" aria-hidden="true"></i>`
+                    + `<span class="aviso-sync-texto">${escapeHtml(texto)}</span>`
+                    + (mostrarBotao ? '<button type="button" class="btn btn-secondary aviso-sync-btn">Tentar agora</button>' : '');
+                el.querySelector('.aviso-sync-btn')?.addEventListener('click', () => this.tentarEnviarPendentes());
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            // Restauração de backup (Ctrl+Alt+B): escolhe um .json (backup do app ou lista de demandas),
+            // mostra a prévia e, se confirmado, substitui TODAS as demandas e grava no servidor.
+            // Antes de substituir, a versão atual é baixada como .json e guardada no histórico de backups.
+            restaurarDeArquivo() {
+                if (!this.podeGravar()) {
+                    this.mostrarToast('📖 Entre no modo edição (Ctrl+Alt+L) antes de restaurar um backup', 'warning');
+                    return;
+                }
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json,application/json';
+                input.addEventListener('change', async () => {
+                    const arquivo = input.files && input.files[0];
+                    if (!arquivo) return;
+                    let lista;
+                    let quando = '';
+                    try {
+                        const conteudo = JSON.parse(await arquivo.text());
+                        lista = Array.isArray(conteudo) ? conteudo : conteudo.demandas;
+                        if (!Array.isArray(conteudo)) quando = conteudo.timestamp || '';
+                        if (!Array.isArray(lista) || lista.length === 0) throw new Error('sem demandas');
+                    } catch (err) {
+                        this.mostrarToast('❌ Arquivo inválido: não é um backup de demandas', 'error');
+                        return;
+                    }
+                    const ativas = (l) => l.filter(d => d.status !== 'Concluído').length;
+                    const deQuando = quando ? ` de ${this.formatarDataHoraSync(quando)}` : '';
+                    const confirmado = await this.mostrarConfirmacao({
+                        icon: '♻️',
+                        title: 'Restaurar backup',
+                        message: `Substituir as ${this.demandas.length} demandas atuais (${ativas(this.demandas)} ativas) pelas ${lista.length} do backup${deQuando} (${ativas(lista)} ativas)? A versão atual será baixada como arquivo antes.`,
+                        confirmText: 'Restaurar',
+                        cancelText: 'Cancelar',
+                        type: 'danger'
+                    });
+                    if (!confirmado) return;
+
+                    const agora = new Date();
+                    const atual = { timestamp: agora.toISOString(), motivo: 'antes_restaurar', quantidade: this.demandas.length, demandas: this.demandas };
+                    const blob = new Blob([JSON.stringify(atual)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `minhas-atividades-antes-restaurar-${dataLocalISO(agora)}-${String(agora.getHours()).padStart(2, '0')}${String(agora.getMinutes()).padStart(2, '0')}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+                    this.criarBackup('antes_restaurar');
+                    this.demandas = lista.map(d => {
+                        d.status = this.migrarStatus(d.status);
+                        return new Demanda(d);
+                    });
+                    this.renderizar();
+                    await this.salvarDados();
+                    this.mostrarToast(this.lerEstadoSync().pendente
+                        ? '⚠️ Backup restaurado só neste navegador: o servidor não respondeu'
+                        : `✅ Backup restaurado: ${this.demandas.length} demandas gravadas no servidor`);
+                });
+                input.click();
             }
 
             lerFontesLocais() {
@@ -798,13 +1000,13 @@
             // ========== SISTEMA DE BACKUP E PROTEÇÃO ==========
             
             // Cria backup antes de qualquer operação crítica
-            criarBackup(motivo = 'auto') {
+            criarBackup(motivo = 'auto', lista = this.demandas) {
                 try {
                     const backupAtual = {
                         timestamp: new Date().toISOString(),
                         motivo: motivo,
-                        quantidade: this.demandas.length,
-                        demandas: JSON.parse(JSON.stringify(this.demandas))
+                        quantidade: lista.length,
+                        demandas: JSON.parse(JSON.stringify(lista))
                     };
                     
                     // Salva backup atual
@@ -892,15 +1094,27 @@
                 
                 // Salva no Supabase (banco na nuvem). Escrita exige login (RLS em schema.sql) —
                 // sem login, o app continua funcionando só com o backup local (localStorage).
-                const resultado = await SupabaseRepo.salvar(this.demandas, this.kanbanOrderSalva);
-                if (resultado.ok) this.dadosAtualizadoEm = new Date().toISOString();
-                if (!resultado.ok && typeof CockpitAuth !== 'undefined' && !CockpitAuth.estaLogado()) {
-                    this.mostrarToast('📖 Somente leitura: entre no modo edição para salvar no servidor', 'warning');
-                }
-
-                // Backup no localStorage (principal)
+                // Backup no localStorage (principal) — antes da rede, para não depender dela.
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(this.demandas));
-                
+
+                const resultado = await SupabaseRepo.salvar(this.demandas, this.kanbanOrderSalva);
+                if (resultado.ok) {
+                    this.dadosAtualizadoEm = resultado.atualizadoEm;
+                    this.servidorOffline = false;
+                    this.gravarEstadoSync({ pendente: false, base: resultado.atualizadoEm, alteradoEm: null });
+                } else {
+                    // Marca a pendência: na próxima conexão esta cópia é enviada (ou vira conflito, se o
+                    // servidor também mudou) em vez de ser sobrescrita pela versão antiga do servidor.
+                    const estadoAnterior = this.lerEstadoSync();
+                    this.gravarEstadoSync({ pendente: true, alteradoEm: estadoAnterior.pendente ? estadoAnterior.alteradoEm : new Date().toISOString() });
+                    if (!this.podeGravar()) {
+                        this.mostrarToast('📖 Somente leitura: entre no modo edição para salvar no servidor', 'warning');
+                    } else if (!estadoAnterior.pendente) {
+                        this.mostrarToast('⚠️ Sem conexão com o servidor: a alteração ficou guardada só neste navegador e será enviada quando a conexão voltar', 'warning');
+                    }
+                }
+                this.atualizarAvisoSync();
+
                 return true;
             }
 
@@ -939,6 +1153,14 @@
             }
 
             vincularEventos() {
+                // Restaurar backup a partir de arquivo .json (Ctrl+Alt+B; exige modo edição)
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey && e.altKey && (e.key === 'b' || e.key === 'B')) {
+                        e.preventDefault();
+                        this.restaurarDeArquivo();
+                    }
+                });
+
                 // Abas
                 document.querySelectorAll('.tab').forEach(tab => {
                     tab.addEventListener('click', (e) => {

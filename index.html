@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="vidro-ios.css?v=20261127c">
     <link rel="stylesheet" href="notas.css">
     <link rel="stylesheet" href="timeline-moderna.css?v=20261127b">
-    <link rel="stylesheet" href="refino-ui.css?v=20261127h">
+    <link rel="stylesheet" href="refino-ui.css?v=20261207">
     <!-- Tema claro desde o primeiro desenho (o app.js reaplica as variáveis completas) -->
     <style>html, body { background: linear-gradient(135deg, #f4f8fc 0%, #e4f0f8 100%); color: #16293d; }</style>
 </head>
@@ -45,6 +45,9 @@
                 <button class="btn btn-neon-green" id="btnNewDemand"><span data-icon="plus" style="margin-right: 0.5rem;"></span>Nova Demanda</button>
             </div>
         </div>
+
+        <!-- Aviso de sincronização: só aparece quando o servidor não responde ou há alterações não enviadas -->
+        <div class="aviso-sync" id="avisoSync" role="status" aria-live="polite" hidden></div>
 
         <!-- TABS -->
         <div class="tabs">
@@ -515,10 +518,10 @@
 
     <!-- SUPABASE - banco de dados (substitui o antigo servidor Python + cockpit_dados.json) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js"></script>
+    <script src="supabase-config.js?v=20261207"></script>
 
     <script src="notas.js?v=20261127"></script>
-    <script src="app.js?v=20261202"></script>
+    <script src="app.js?v=20261207"></script>
     <script src="relatorio-html.js?v=20261202"></script>
     <script src="planner.js?v=20261127"></script>
     <script src="graficos.js?v=20261127"></script>
