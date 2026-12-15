@@ -9,6 +9,12 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Relatório HTML: margens laterais fluidas (15/12/2026)
+
+- `.wrap` em `relatorio-html.js`: largura máxima 1280px → 1560px e margem lateral fixa de 24px → `clamp(16px, 3.2vw, 56px)`
+  (variável `--gutter`). Em 1920px acabou a faixa vazia dos lados; em notebook (1366px) a margem passou a ~44px.
+  Validado em screenshot com dados fictícios em 1366px, 1920px e celular (sem rolagem horizontal).
+
 ## Novo status "Ajuste Backlog" (15/12/2026)
 
 - Incluído em `STATUS` (`app.js`), cor índigo `#6366f1`, ícone `list-restart` (cards) e 📋 (Excel), filtro de status e

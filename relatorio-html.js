@@ -435,7 +435,9 @@ const RelatorioHtml = (() => {
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;font-family:var(--fonte);color:var(--ink);background:var(--papel);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
 svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.wrap{max-width:1280px;margin:0 auto;padding:0 24px 40px}
+/* Largura e margem laterais fluidas: a margem cresce com a tela (16px no celular → 56px em monitor largo)
+   e o conteúdo vai até 1560px, sem a faixa vazia que sobrava dos lados em 1920px. */
+.wrap{--gutter:clamp(16px,3.2vw,56px);max-width:1560px;margin:0 auto;padding:0 var(--gutter) 40px}
 /* ---- Capa escura (padrão .dark + .split .right das apresentações) ---- */
 .topo{position:relative;overflow:hidden;color:#fff;padding:30px 0 96px;background:linear-gradient(135deg,var(--navy2),var(--navy) 55%,#04507f)}
 .topo::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--azul),var(--ciano));pointer-events:none}
@@ -595,7 +597,7 @@ footer.rodape b{color:var(--azul)}
 @media (max-width:1080px){.lin{display:flex;flex-wrap:wrap;gap:7px 10px;padding:12px 14px}.lin.lin-cab{display:none}
 .c-seta{order:0}.c-num{order:1}.c-acao{order:2;margin-left:auto}.c-tit{order:3;flex-basis:100%}.c-st{order:4;max-width:100%}.c-pri{order:5}
 .c-venc{order:6;flex-direction:row;align-items:center;gap:6px}.c-prog{order:7}.c-pri:empty{display:none}.dem-corpo{padding-left:16px}}
-@media (max-width:640px){.wrap{padding:0 16px 32px}h1{font-size:29px}.topo{padding-bottom:84px}.contador{margin-left:0;width:100%}
+@media (max-width:640px){.wrap{padding-bottom:32px}h1{font-size:29px}.topo{padding-bottom:84px}.contador{margin-left:0;width:100%}
 .barras li{grid-template-columns:minmax(80px,110px) 1fr 28px}.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:28px}h2{font-size:22px}
 .frente{padding:8px 12px 14px}.filtros{position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
