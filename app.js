@@ -1817,7 +1817,8 @@
             }
 
             // Relatório HTML compartilhável (arquivo único, sem dependências): KPIs, gráficos e lista
-            // por frente/categoria com os dados embutidos. Gerador em relatorio-html.js.
+            // por frente (ordenada por data de abertura) com os dados embutidos. Gerador em relatorio-html.js,
+            // que recusa gerar se alguma demanda ficar de fora.
             async exportarRelatorioHtml() {
                 if (typeof RelatorioHtml === 'undefined') {
                     this.mostrarToast('Gerador do relatório não carregado. Recarregue a página.', 'error');

@@ -9,6 +9,26 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Relatório HTML v2: integridade, lista por frente, vidro e animações (15/12/2026)
+
+- **Integridade (nunca faltar demanda)**: o arquivo sempre levou todas as demandas do app (`this.demandas`, 1:1), mas a
+  lista escondia as concluídas por padrão. Agora: (1) "Mostrar concluídas" vem LIGADO; (2) `montarPayload` lança erro se
+  `lista.length !== demandas.length` (nada é gerado); (3) payload `versao: 2` com `totalOrigem`; (4) a capa mostra a
+  **Conferência** sistema × relatório × soma das frentes (verde se bate, vermelho se não); (5) após cada render a lista
+  confere linhas desenhadas × filtradas (`#avisoLista`). Validado com dados reais: 83 = 83 (C4C 33, SAP 37, ESG 4, Dev 5,
+  MKT 2, Outro 2).
+- **Lista**: só por frente (sem subgrupo de categoria) — melhorias, incidentes etc. juntos, ordenados por **data de
+  abertura** (padrão mais antigas primeiro; botão alterna; sem data vão ao fim). Nova coluna Abertura; categoria virou
+  etiqueta colorida sob o título. Cada frente recolhe/expande no cabeçalho (animação `grid-template-rows`) e há
+  "Recolher/Expandir frentes"; impressão abre tudo.
+- **Visual**: minimalista em vidro (iOS): fundo com aurora animada, cartões `backdrop-filter`, Manrope + Instrument Serif,
+  capa escura com luz animada e título com brilho, entrada em cascata (desfoque → nítido), números contando, roscas que
+  se desenham (frente e categoria), barras que crescem, dica flutuante em vidro, hover realça fatia/legenda/linha/card.
+  Respeita `prefers-reduced-motion`. A animação de entrada usa `animation ... backwards` (não transição) para o hover
+  não herdar o atraso.
+- **Marca**: "GECLI · Minhas Atividades" → **"GECLI - Funcional"** + nome do responsável (do cabeçalho do app; padrão
+  "Douglas Araújo Gomes").
+
 ## Análises Visuais compactas — 6 gráficos numa tela (15/12/2026)
 
 - `graficos.js`: `alturaAlvo()` = (altura da janela − ~200px de cabeçalho) ÷ 2 − ~75px, limitado a 190–320px. Todos os
