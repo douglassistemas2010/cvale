@@ -46,6 +46,31 @@
     const clarear = (hex, p) => mix(hex, 255, p);
     const escurecer = (hex, p) => mix(hex, 0, p);
 
+    // Tema claro: cores mais vivas e com contraste sobre o fundo branco. Mantém o matiz (a legenda
+    // continua batendo com os badges), sobe a saturação e escurece só os tons claros demais
+    // (amarelo, azul-céu, verde-água) para luminosidade ≤ 50%. Cinzas continuam cinzas.
+    const memoCorViva = new Map();
+    function corVivaClaro(hex) {
+        if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+        if (memoCorViva.has(hex)) return memoCorViva.get(hex);
+        const [r, g, b] = hexRgb(hex).map((v) => v / 255);
+        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (d) {
+            s = d / (1 - Math.abs(2 * l - 1));
+            h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+            h *= 60;
+            if (h < 0) h += 360;
+        }
+        if (s > 0.12) { s = Math.min(1, s * 1.18 + 0.06); l = clamp(l, 0.3, 0.5); } else { l = clamp(l, 0.3, 0.46); }
+        const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+        const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+        const saida = '#' + [r1, g1, b1].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+        memoCorViva.set(hex, saida);
+        return saida;
+    }
+    const coresDoTema = (lista) => (document.body.classList.contains('theme-light') ? (lista || []).map(corVivaClaro) : (lista || []));
+
     function tema() {
         const claro = document.body.classList.contains('theme-light');
         return {
@@ -215,7 +240,8 @@
     function desenharBarras(g, now) {
         const W = largura(g);
         if (!W) return;
-        const { labels, valores, cores } = g.dados;
+        const { labels, valores } = g.dados;
+        const cores = coresDoTema(g.dados.cores);
         const n = labels.length;
         const total = valores.reduce((a, b) => a + b, 0);
         const T = tema();
@@ -318,7 +344,7 @@
                 // face superior (clara) e lateral (escura) — profundidade 3D
                 const dx = depth;
                 const dy = depth * 0.7;
-                ctx.fillStyle = clarear(col, 0.5);
+                ctx.fillStyle = clarear(col, T.claro ? 0.32 : 0.5);
                 ctx.beginPath();
                 ctx.moveTo(x0, y);
                 ctx.lineTo(x0 + len, y);
@@ -341,7 +367,7 @@
                 ctx.rect(x0, y, len, bh);
                 ctx.clip();
                 const gl = ctx.createLinearGradient(0, y, 0, y + bh * 0.55);
-                gl.addColorStop(0, 'rgba(255,255,255,.42)');
+                gl.addColorStop(0, T.claro ? 'rgba(255,255,255,.26)' : 'rgba(255,255,255,.42)');
                 gl.addColorStop(1, 'rgba(255,255,255,.03)');
                 ctx.fillStyle = gl;
                 ctx.fillRect(x0, y, len, bh * 0.55);
@@ -435,7 +461,8 @@
     function desenharRosca(g, now) {
         const W = largura(g);
         if (!W) return;
-        const { labels, valores, cores } = g.dados;
+        const { labels, valores } = g.dados;
+        const cores = coresDoTema(g.dados.cores);
         const n = labels.length;
         const total = valores.reduce((a, b) => a + b, 0);
         const T = tema();
@@ -586,7 +613,7 @@
             o.save();
             o.globalAlpha = clamp((p - 0.7) / 0.3);
             const gg = o.createLinearGradient(cx, cy - ry, cx, cy + ry * 0.15);
-            gg.addColorStop(0, 'rgba(255,255,255,.34)');
+            gg.addColorStop(0, T.claro ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.34)');
             gg.addColorStop(1, 'rgba(255,255,255,0)');
             o.fillStyle = gg;
             anel(o, cx, cy, R, rin, tilt, 0, TAU);
@@ -793,7 +820,8 @@
     function desenharLinha(g, now) {
         const W = largura(g);
         if (!W) return;
-        const { labels, series, semanas } = g.dados;
+        const { labels, semanas } = g.dados;
+        const series = g.dados.series.map((s) => ({ ...s, cor: coresDoTema([s.cor])[0] }));
         const n = labels.length;
         const T = tema();
         const H = Math.round(Math.max(200, Math.min(W * 0.6, alturaAlvo())));

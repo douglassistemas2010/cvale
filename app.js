@@ -617,9 +617,10 @@
                 btnDark.classList.toggle('active', tema === 'dark');
                 btnLight.classList.toggle('active', tema === 'light');
 
-                // Os botões ficam sobre a barra azul→ciano do cabeçalho: ativo em branco pleno, inativo atenuado.
-                btnDark.style.color = tema === 'dark' ? '#ffffff' : 'rgba(255, 255, 255, 0.7)';
-                btnLight.style.color = tema === 'light' ? '#ffffff' : 'rgba(255, 255, 255, 0.7)';
+                // Tema escuro: botões sobre a barra azul→ciano do cabeçalho (ativo em branco pleno, inativo
+                // atenuado). Tema claro: o cabeçalho é de vidro claro e a cor vem do CSS (ios-claro.css).
+                btnDark.style.color = tema === 'light' ? '' : (tema === 'dark' ? '#ffffff' : 'rgba(255, 255, 255, 0.7)');
+                btnLight.style.color = tema === 'light' ? '' : 'rgba(255, 255, 255, 0.7)';
             }
 
             aplicarClasseTema(tema) {

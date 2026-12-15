@@ -9,6 +9,27 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Tema claro estilo iOS + gráficos com cores vivas (15/12/2026)
+
+- Novos `ios-claro.css` (visual, só `body.theme-light`) e `ios-claro.js` (estrutura/comportamento), carregados por último.
+  `ios-claro.js` cria `.ios-barra` (cabeçalho + `#avisoSync` + abas) e `.ios-seg` (botões de aba); no tema escuro os dois
+  são `display: contents` — **o tema escuro não muda** (conferido em tela).
+- **Barra de vidro flutuante**: absoluta sobre `.content-area` (z-index 120: acima do conteúdo, abaixo do painel da
+  Timeline 199, drawer do Planner 890 e modais 1000); o conteúdo passa desfocado por baixo. `--ios-topo` = altura da barra
+  ABERTA (só cresce, salvo reinício: resize, tema, aviso de sync) e vira `padding-top` da área rolável — a barra encolher
+  (`body.ios-compacto`, liga >48px / desliga <16px de rolagem) não faz o conteúdo pular. Cabeçalho claro com botões em pílula.
+- **Papel de parede fixo** (`body.theme-light::before`, deriva lenta de 40s) no lugar das manchas que rolavam com o conteúdo.
+- **Abas segmented control**: cápsula cinza + `.tab-slider` branco; o fundo-fantasma da aba ativa virou branco para a guarda
+  de contraste manter o texto escuro. **Luz que segue o cursor** nos cartões via `--mx/--my` (só `style`, nunca classe — a
+  guarda de contraste observa classes). Toque com leve "afundar". Menus com abertura em mola; **toast em pílula no topo**.
+- Sem desfoque em `.btn`, `.badge`, `.frente-badge` e `.kanban-card` no claro (CPU). `prefers-reduced-transparency` →
+  superfícies sólidas; `prefers-reduced-motion` → sem animação.
+- `app.js atualizarBotoesTema`: no tema claro não pinta mais os ícones de tema de branco inline (sumiam na pastilha branca).
+- **Gráficos (pedido do usuário: "mais vivos, com contraste no claro")**: `corVivaClaro()` em `graficos.js` — no tema claro
+  sobe a saturação e limita a luminosidade a ≤ 50% (amarelo, azul-céu, verde-água deixam de ficar lavados); mantém o matiz.
+  Reflexo branco das barras/rosca reduzido no claro. Aplicado em barras, roscas e linha do tempo.
+- Testado no app com dados reais em 1440×900 (barra, compactação, abas, cores, tema escuro). Não testado: celular real.
+
 ## Relatório HTML v2: integridade, lista por frente, vidro e animações (15/12/2026)
 
 - **Integridade (nunca faltar demanda)**: o arquivo sempre levou todas as demandas do app (`this.demandas`, 1:1), mas a

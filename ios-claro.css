@@ -1,0 +1,298 @@
+/* =========================================================================
+   ios-claro.css — acabamento estilo iOS no TEMA CLARO (carregado por último)
+
+   1. Barra de vidro: cabeçalho + aviso de sincronização + abas formam uma barra
+      translúcida que FLUTUA sobre a área rolável (o conteúdo passa desfocado por
+      baixo) e encolhe ao rolar, como o "título grande" do iOS.
+   2. Papel de parede fixo: as manchas de cor ficam paradas na tela (movimento bem
+      lento); ao rolar, o que aparece atrás de cada cartão muda — é o que faz o
+      vidro parecer vidro.
+   3. Abas como "segmented control": cápsula cinza translúcida com a pastilha
+      branca deslizando até a aba ativa.
+   4. Luz que acompanha o cursor nos cartões + leve "afundar" ao clicar.
+   5. Menus de seleção com abertura em mola e aviso (toast) em pílula no topo.
+   Também: versão sólida para quem ativa "reduzir transparência" e menos desfoque
+   em elementos pequenos e repetidos (pesa no processador).
+
+   A estrutura (.ios-barra, .ios-seg) é criada por ios-claro.js e fica neutra
+   (display: contents) no tema escuro — o tema escuro não muda.
+   ========================================================================= */
+
+.ios-barra,
+.ios-seg { display: contents; }
+
+body.theme-light {
+    --ios-topo: 150px;                          /* altura da barra aberta (medida por ios-claro.js) */
+    --ios-ease: cubic-bezier(0.32, 0.72, 0, 1); /* curva padrão das animações do iOS */
+    --ios-mola: cubic-bezier(0.34, 1.4, 0.5, 1);
+    --ios-tinta: #0b1524;
+    --ios-tinta2: #3d5a73;
+}
+
+/* ---------- 2. Papel de parede fixo atrás de tudo ---------- */
+body.theme-light::before {
+    content: '';
+    position: fixed;
+    inset: -20vmax;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(34vmax 30vmax at 10% 22%, rgba(0, 169, 220, 0.30), transparent 70%),
+        radial-gradient(36vmax 30vmax at 46% 62%, rgba(0, 90, 156, 0.16), transparent 70%),
+        radial-gradient(30vmax 28vmax at 78% 24%, rgba(16, 185, 129, 0.20), transparent 70%),
+        radial-gradient(32vmax 28vmax at 94% 80%, rgba(255, 190, 70, 0.22), transparent 70%),
+        radial-gradient(34vmax 30vmax at 22% 94%, rgba(124, 92, 255, 0.14), transparent 70%);
+    animation: iosParede 40s ease-in-out infinite alternate;
+}
+@keyframes iosParede {
+    to { transform: translate3d(2.5vmax, -1.5vmax, 0) rotate(4deg) scale(1.05); }
+}
+/* As manchas antigas rolavam junto com o conteúdo: o papel de parede fixo as substitui */
+body.theme-light .tab-content::before,
+body.theme-light #tab-dashboard::before { background-image: none !important; }
+body.theme-light .content-area { background: transparent; }
+
+/* ---------- 1. Barra de vidro flutuante ---------- */
+body.theme-light .app-container { position: relative; }
+
+body.theme-light .ios-barra {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 120; /* acima do conteúdo; abaixo do painel da Timeline (199), drawer do Planner (890) e modais (1000) */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.52));
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    transition: box-shadow 0.35s var(--ios-ease), background 0.35s var(--ios-ease);
+}
+body.theme-light.ios-compacto .ios-barra {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.64));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 30px -18px rgba(15, 23, 42, 0.38);
+}
+
+/* Espaço fixo no topo da área rolável = altura da barra ABERTA: quando ela encolhe,
+   o conteúdo não pula — só passa a aparecer mais dele por baixo do vidro. */
+body.theme-light .content-area {
+    padding-top: calc(var(--ios-topo) + 1.5rem);
+    scroll-padding-top: calc(var(--ios-topo) + 0.75rem);
+}
+
+/* Cabeçalho claro (antes: bloco azul-escuro) */
+body.theme-light .ios-barra .header {
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+    color: var(--ios-tinta);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    overflow: visible;
+    padding: 1rem 2rem 0.45rem;
+    transition: padding 0.45s var(--ios-ease);
+}
+body.theme-light .ios-barra .header::after { display: none; }
+body.theme-light .ios-barra .header-title {
+    color: var(--ios-tinta);
+    font-size: 1.75rem;
+    letter-spacing: -0.03em;
+    transition: font-size 0.45s var(--ios-ease), gap 0.45s var(--ios-ease);
+}
+body.theme-light .ios-barra .header .header-title > div.header-subtitle {
+    color: var(--ios-tinta2) !important;
+    font-size: 1rem;
+    max-height: 2rem;
+    overflow: hidden;
+    transition: max-height 0.45s var(--ios-ease), opacity 0.3s ease;
+}
+/* Compacto ao rolar: título menor, subtítulo recolhe */
+body.theme-light.ios-compacto .ios-barra .header { padding-top: 0.55rem; padding-bottom: 0.3rem; }
+body.theme-light.ios-compacto .ios-barra .header-title { font-size: 1.15rem; gap: 0; }
+body.theme-light.ios-compacto .ios-barra .header .header-title > div.header-subtitle { max-height: 0; opacity: 0; }
+body.theme-light.ios-compacto .ios-barra .header .btn { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+
+/* Botões do cabeçalho em vidro claro (pílulas) */
+body.theme-light .ios-barra .header .btn {
+    border-radius: 999px;
+    transition: background 0.2s ease, transform 0.2s var(--ios-ease), box-shadow 0.2s ease, padding 0.45s var(--ios-ease);
+}
+body.theme-light .ios-barra .header .btn-secondary {
+    background: rgba(255, 255, 255, 0.72);
+    color: #1e3a5f;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff;
+}
+body.theme-light .ios-barra .header .btn-secondary:hover { background: #ffffff; }
+body.theme-light .ios-barra .header .btn-neon-green {
+    background: #0a6fb5;
+    color: #ffffff;
+    border: 0;
+    box-shadow: 0 8px 18px -8px rgba(10, 111, 181, 0.7);
+}
+body.theme-light .ios-barra .header .btn-neon-green:hover { background: #0b7cc9; }
+body.theme-light .ios-barra .header .theme-toggle {
+    background: rgba(118, 118, 128, 0.12);
+    border: 0;
+    border-radius: 999px;
+    padding: 3px;
+}
+body.theme-light .ios-barra .header .theme-btn { color: var(--ios-tinta2); border-radius: 999px; }
+body.theme-light .ios-barra .header .theme-btn.active {
+    background: #ffffff;
+    color: var(--ios-tinta);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12), 0 1px 1px rgba(15, 23, 42, 0.06);
+}
+
+/* ---------- 3. Abas: segmented control ---------- */
+body.theme-light .ios-barra .tabs {
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0.3rem 2rem 0.6rem;
+}
+body.theme-light .ios-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(118, 118, 128, 0.12);
+    box-shadow: inset 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+    flex-shrink: 0;
+}
+body.theme-light .tabs .tab-slider {
+    background: #ffffff;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12), 0 3px 1px rgba(15, 23, 42, 0.04), inset 0 0 0 0.5px rgba(15, 23, 42, 0.04);
+}
+body.theme-light .tabs .tab-slider::after {
+    background: linear-gradient(110deg, transparent 30%, rgba(0, 169, 220, 0.18) 50%, transparent 70%);
+}
+body.theme-light .tabs .tab {
+    color: var(--ios-tinta2);
+    padding: 0.5rem 1.05rem;
+}
+body.theme-light .tabs .tab:hover { color: var(--ios-tinta); background: transparent; }
+/* Pastilha branca: o fundo "fantasma" (tamanho 0) passa a ser branco para a guarda de
+   contraste (contraste.js) manter o texto escuro sobre ela. */
+body.theme-light .tabs .tab.active,
+body.theme-light .tabs .tab.active:hover {
+    color: var(--ios-tinta);
+    background-image: linear-gradient(#ffffff, #ffffff);
+    background-size: 0 0;
+}
+body.theme-light .tabs .tab.active svg { color: #0a6fb5; }
+body.theme-light .ios-barra .tabs-logo img { transition: height 0.45s var(--ios-ease); }
+body.theme-light.ios-compacto .ios-barra .tabs-logo img { height: 36px; }
+
+/* ---------- 4. Luz que acompanha o cursor (posição vem de ios-claro.js em --mx/--my) ---------- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    body.theme-light #tab-dashboard .card:hover,
+    body.theme-light #tab-dashboard .stat-small:hover {
+        background:
+            radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0) 70%),
+            linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.30) 52%, rgba(205, 233, 250, 0.38) 100%);
+    }
+    body.theme-light #tab-dashboard .tipo-card:hover {
+        background:
+            radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0) 70%),
+            linear-gradient(160deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.26) 55%, transparent 100%),
+            color-mix(in srgb, var(--card-color, #3b82f6) 14%, rgba(255, 255, 255, 0.18));
+    }
+    body.theme-light .chart-container:hover,
+    body.theme-light .reu-kpi:hover,
+    body.theme-light .ins-kpi:hover,
+    body.theme-light .ins-stat:hover,
+    body.theme-light .timeline-kpi:hover {
+        background:
+            radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0) 70%),
+            var(--vi-fundo);
+    }
+}
+/* Toque: botões e cartões clicáveis "afundam" levemente */
+body.theme-light .btn:active,
+body.theme-light .chip:active,
+body.theme-light .tabs .tab:active { transform: scale(0.96); transition-duration: 0.08s; }
+body.theme-light #tab-dashboard .card-clickable:active,
+body.theme-light #tab-dashboard .tipo-card:active { transform: scale(0.985); transition-duration: 0.08s; }
+
+/* ---------- 5. Menus e aviso ---------- */
+body.theme-light .custom-select-menu {
+    background: rgba(255, 255, 255, 0.8);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 24px 50px -16px rgba(15, 23, 42, 0.38), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+    transform-origin: top center;
+}
+body.theme-light .custom-select.open .custom-select-menu { animation: iosMenu 0.32s var(--ios-mola); }
+@keyframes iosMenu {
+    from { opacity: 0; transform: scale(0.94) translateY(-6px); }
+}
+
+/* Aviso em pílula no topo, centralizado (estilo Dynamic Island) */
+body.theme-light .toast {
+    top: 14px;
+    bottom: auto;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 0;
+    max-width: min(560px, calc(100vw - 32px));
+    border-radius: 999px;
+    padding: 0.5rem 1.2rem 0.5rem 0.5rem;
+    background: rgba(255, 255, 255, 0.84);
+    color: var(--ios-tinta);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.42), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    z-index: 10000;
+}
+body.theme-light .toast.show { animation: iosIlha 0.55s var(--ios-mola); }
+@keyframes iosIlha {
+    from { opacity: 0; transform: translateX(-50%) translateY(-18px) scale(0.9); }
+}
+
+/* ---------- Desempenho: sem desfoque em peças pequenas e repetidas ---------- */
+/* Botões, selos e cartões do Kanban já são quase opacos: o desfoque só custava CPU. */
+body.theme-light .btn,
+body.theme-light .badge,
+body.theme-light .frente-badge,
+body.theme-light .kanban-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ---------- Acessibilidade ---------- */
+@media (prefers-reduced-motion: reduce) {
+    body.theme-light::before { animation: none; }
+    body.theme-light .ios-barra,
+    body.theme-light .ios-barra * { transition: none !important; }
+    body.theme-light .custom-select.open .custom-select-menu,
+    body.theme-light .toast.show { animation: none; }
+}
+/* "Reduzir transparência" no sistema: superfícies sólidas, sem desfoque */
+@media (prefers-reduced-transparency: reduce) {
+    body.theme-light::before { display: none; }
+    body.theme-light * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    body.theme-light .ios-barra,
+    body.theme-light .custom-select-menu,
+    body.theme-light .toast { background: #ffffff; }
+}
+
+/* Tela estreita: cabeçalho empilhado já existente; só ajusta margens da barra */
+@media (max-width: 768px) {
+    body.theme-light .ios-barra .header { padding: 0.75rem 1rem 0.35rem; }
+    body.theme-light .ios-barra .tabs { padding: 0.25rem 1rem 0.5rem; }
+    body.theme-light .ios-barra .header-title { font-size: 1.4rem; }
+}
+
+/* Ícones do seletor de tema seguem a cor do botão (antes ficavam brancos sobre a pastilha branca) */
+body.theme-light .ios-barra .header .theme-btn svg {
+    color: inherit !important;
+    stroke: currentColor !important;
+}
