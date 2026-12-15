@@ -9,6 +9,19 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Análises Visuais compactas — 6 gráficos numa tela (15/12/2026)
+
+- `graficos.js`: `alturaAlvo()` = (altura da janela − ~200px de cabeçalho) ÷ 2 − ~75px, limitado a 190–320px. Todos os
+  gráficos usam essa altura (768px de janela → ~210px; 1080p → ~300px). Barras: linhas de ~18px, só passam do alvo com
+  muitos status (máx. 420px), fontes com piso legível (10,5/11px). Rosca: legenda sempre ao lado a partir de 330px de
+  largura (antes 470px — em 3 colunas ela ia para baixo e o card passava de 600px), raio limitado pela altura-alvo e
+  legenda compacta. Linha do tempo: altura-alvo.
+- `refino-ui.css`: gap do bento 1rem, padding menor e título com altura fixa (subtítulo em linha própria) para os
+  gráficos começarem alinhados. Validado com dados reais em 1366×768 e 1920×1000 (6 cards visíveis, todos com 280px
+  em 768px).
+- `index.html`: versões (`?v=20261215`) de style.css, refino-ui.css, app.js, relatorio-html.js e graficos.js atualizadas
+  para o navegador não usar cópia antiga (style.css não tinha versão).
+
 ## Cores das frentes e badge de frente sólido (15/12/2026)
 
 - `CORES_FRENTE` (`app.js`) definido pelo usuário: C4C azul-céu `#38bdf8`, SAP azul forte `#1d4ed8`, MKT amarelo

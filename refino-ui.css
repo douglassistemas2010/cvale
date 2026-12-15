@@ -65,7 +65,7 @@ body.theme-light .tab-content h3 .ctx-ico { color: #0070b8; }
     min-width: 0;
 }
 .charts-bento-host > .charts-grid.charts-bento {
-    --bento-gap: 1.25rem;
+    --bento-gap: 1rem;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     grid-auto-flow: row;
@@ -87,6 +87,18 @@ body.theme-light .tab-content h3 .ctx-ico { color: #0070b8; }
     flex-direction: column;
 }
 .charts-bento > .chart-container canvas { margin-top: auto; margin-bottom: auto; }
+/* Cards compactos e alinhados: padding menor e título com altura fixa (subtítulo em linha própria),
+   para todos os gráficos começarem na mesma altura dentro da linha do grid. */
+.charts-bento > .chart-container { padding: 0.85rem 1rem 0.75rem; }
+.charts-bento .chart-title {
+    align-items: flex-start;
+    min-height: 2.4rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.95rem;
+    line-height: 1.25;
+}
+.charts-bento .chart-title::before { margin-top: 0.3rem; }
+.charts-bento .chart-title small { display: block; font-size: 0.72rem; margin-top: 0.1rem; }
 .charts-bento > .chart-container:nth-child(5)::before { animation-delay: -6.4s; }
 
 /* Médio: 2 colunas (6 cards = 3 linhas de 2, sem gráfico isolado) */

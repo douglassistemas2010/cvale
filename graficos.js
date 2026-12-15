@@ -85,6 +85,15 @@
     }
 
     // ------------------------------------------------------------------ tamanho do canvas
+    // Altura-alvo comum a todos os gráficos: proporcional à altura da janela, para os 6 cards
+    // (3 + 3) caberem numa tela e ficarem alinhados. Um gráfico só passa disso quando precisa
+    // para continuar legível (ex.: muitos status nas barras).
+    // Conta: (janela − cabeçalho fixo e título da seção ≈ 200px) ÷ 2 linhas − título/padding do card ≈ 75px.
+    // 768px de janela → ~210px por gráfico; 1080p → ~300px.
+    function alturaAlvo() {
+        return Math.round(clamp((window.innerHeight - 200) / 2 - 75, 190, 320));
+    }
+
     function largura(g) {
         // largura em cache: ler layout a cada quadro forçava reflow; o ResizeObserver invalida
         if (g.larguraCache) return g.larguraCache;
@@ -211,7 +220,8 @@
         const total = valores.reduce((a, b) => a + b, 0);
         const T = tema();
         const anim = !reduzirMovimento();
-        const H = Math.round(clamp(n * 42 + 60, 270, 560));
+        // linhas de ~18px: só cresce além da altura-alvo quando há muitos status
+        const H = Math.round(Math.max(alturaAlvo(), Math.min(n * 18 + 40, 420)));
         const { ctx } = dimensionar(g, W, H);
 
         g.lay = null;
@@ -220,9 +230,9 @@
         const rowHprev = (H - 14 - 30) / n;
         // rótulo da categoria: cresce com o card, limitado pelo maior texto e pela altura da linha
         const fonte = ajustarFonte(ctx, labels, 700, clamp(W / 25, 13, 17), W * 0.47 - 22, 11.5);
-        const fonteRot = Math.min(fonte, rowHprev * 0.45);
-        // valor e percentual: maiores, independentes do rótulo
-        const fonteVal = clamp(W / 21, 15, 20);
+        const fonteRot = Math.max(10.5, Math.min(fonte, rowHprev * 0.62));
+        // valor e percentual: maiores que o rótulo, mas cabendo na altura da linha
+        const fonteVal = Math.max(11, Math.min(clamp(W / 21, 15, 20), rowHprev * 0.8));
         const fontePct = fonteVal * 0.72;
         const fonteEixo = clamp(W / 34, 10.5, 13);
         ctx.font = `700 ${fonteRot}px ${FONTE}`;
@@ -430,9 +440,11 @@
         const total = valores.reduce((a, b) => a + b, 0);
         const T = tema();
         const anim = !reduzirMovimento();
-        const lado = W >= 470;
+        // legenda ao lado da rosca sempre que houver espaço (só empilha em tela de celular)
+        const lado = W >= 330;
+        const alvo = alturaAlvo();
 
-        const R = lado ? Math.min(W * 0.255, 118) : Math.min(W * 0.3, 112);
+        const R = lado ? Math.min(W * 0.19, (alvo - 30) / 1.615, 110) : Math.min(W * 0.3, 112);
         const tilt = 0.5;
         const ry = R * tilt;
         const rin = R * 0.56;
@@ -441,18 +453,31 @@
         const bloco = 2 * ry + depth + refH;
 
         // fontes dinâmicas da legenda: crescem com o card; o nome encolhe só se não couber
-        const lwEst = lado ? W - (Math.max(R + 22, W * 0.29) + R + 36) - 6 : Math.min(W - 16, 320);
-        const fVal = clamp(W / 24, 14, 18);
-        const fPct = fVal * 0.78;
+        // centro da rosca afastado da borda o bastante para as ondas do piso (até 1,32 R) não cortarem
+        const cxLado = Math.max(R * 1.3 + 4, W * 0.24);
+        const lwEst = lado ? W - (cxLado + R + 30) - 6 : Math.min(W - 16, 320);
+        let fVal = clamp(W / 24, 14, 18);
+        let fPct = fVal * 0.78;
         const ctxMed = g.canvas.getContext('2d');
         ctxMed.font = `600 ${fPct}px ${FONTE}`;
         const wpMed = ctxMed.measureText('100%').width;
         ctxMed.font = `800 ${fVal}px ${FONTE}`;
         const wvMed = ctxMed.measureText('000').width;
-        const fNome = ajustarFonte(ctxMed, labels, 600, clamp(W / 23, 14, 17.5), lwEst - 22 - wpMed - wvMed - 14, 11.5);
-        const LH = Math.round(Math.max(fNome, fVal) * 2.05);
+        let fNome = ajustarFonte(ctxMed, labels, 600, clamp(W / 23, 14, 17.5), lwEst - 22 - wpMed - wvMed - 14, 11.5);
+        let LH = Math.round(Math.max(fNome, fVal) * 2.05);
+        if (lado && n) {
+            // legenda compacta: as linhas cabem na altura-alvo; fontes encolhem junto (mínimo legível)
+            const LHmax = Math.max(18, Math.floor((alvo - 24) / n));
+            if (LH > LHmax) {
+                const k = LHmax / LH;
+                LH = LHmax;
+                fNome = Math.max(10.5, fNome * k);
+                fVal = Math.max(11, fVal * k);
+                fPct = fVal * 0.78;
+            }
+        }
         const H = lado
-            ? Math.round(Math.max(290, bloco + 60, n * LH + 40))
+            ? Math.round(Math.max(alvo, bloco + 40, n * LH + 24))
             : Math.round(bloco + 44 + n * LH + 20);
         const { ctx, dpr } = dimensionar(g, W, H);
 
@@ -461,9 +486,9 @@
 
         let cx, cy, lx, ly, lw;
         if (lado) {
-            cx = Math.max(R + 22, W * 0.29);
+            cx = cxLado;
             cy = (H - bloco) / 2 + ry;
-            lx = cx + R + 36;
+            lx = cx + R + 30;
             lw = W - lx - 6;
             ly = (H - n * LH) / 2;
         } else {
@@ -771,7 +796,7 @@
         const { labels, series, semanas } = g.dados;
         const n = labels.length;
         const T = tema();
-        const H = Math.round(clamp(W * 0.6, 270, 340));
+        const H = Math.round(Math.max(200, Math.min(W * 0.6, alturaAlvo())));
         const { ctx } = dimensionar(g, W, H);
 
         g.lay = null;
