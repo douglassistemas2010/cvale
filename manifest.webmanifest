@@ -1,0 +1,18 @@
+{
+  "name": "Minhas Atividades — GECLI Funcional",
+  "short_name": "Minhas Atividades",
+  "description": "Gestão das demandas, prazos e prioridades da GECLI Funcional (C.Vale).",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f4f8fc",
+  "theme_color": "#0a6fb5",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

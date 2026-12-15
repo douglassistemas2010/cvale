@@ -9,6 +9,20 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## App de desktop no Windows + gráficos com fonte menor e cores vibrantes (15/12/2026)
+
+- **App instalável**: `manifest.webmanifest` (nome "Minhas Atividades — GECLI Funcional", `display: standalone`, cor
+  `#0a6fb5`) + ícones em `icons/` (192, 512, maskable 512, apple-touch 180 e `minhas-atividades.ico` 16–256), gerados por
+  `icons/gerar_icones.py` (Pillow: degradê marinho→azul→ciano, reflexo de vidro, raio âmbar do favicon). Ligados no `<head>`.
+- **Atalhos do Windows**: `desktop/criar-atalho.ps1` cria "Minhas Atividades.lnk" na Área de Trabalho e no Menu Iniciar →
+  `msedge.exe --app=https://douglassistemas2010.github.io/cvale/ --profile-directory=Default` com o `.ico` do projeto
+  (janela própria, sem barra de endereço; mesmo perfil do Edge = mesma cópia local e sessão). Endereço escolhido porque é
+  onde o Edge desta máquina guarda `demandas_v2` (o do GHE só tem tema/planner). Já executado nesta máquina (15/12).
+  Para ícone próprio também na barra de tarefas: Edge → "…" → Aplicativos → "Instalar este site como aplicativo".
+- **Gráficos** (`graficos.js`): fontes ~12% menores e pesos mais leves (500/600/700); `corVibrante(hex, claro)` substitui
+  `corVivaClaro` e vale nos DOIS temas (saturação ×1,3+0,1; luminosidade 32–52% no claro, 45–62% no escuro). Obs.: essa
+  mudança entrou no commit 480b268 da sessão concorrente do modo escuro (edição simultânea no mesmo arquivo).
+
 ## Modo escuro novo "painel de palco" (15/12/2026)
 
 - Referência: telão da 19ª Convenção C.Vale. Marinho quase preto e liso, painéis planos com borda de 1px, acento único
