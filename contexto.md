@@ -9,6 +9,14 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Cards de status do Dashboard numa linha só (15/12/2026)
+
+- `#cardsStatusGrid` (refino-ui.css): `grid-auto-flow: column` + `grid-auto-columns: minmax(0,1fr)` — todos os status numa
+  linha, qualquer quantidade. O card é container (`container-type: inline-size`): título, número, ícone e subtítulo encolhem
+  em `cqi`; título nunca parte palavra (fonte encolhe); abaixo de 112px de card o ícone some. Telas < 900px: a linha rola na
+  horizontal (mín. 120px/card, scroll-snap). Validado com dados reais: 1366px (10 cards de 118px, sem ícone, sem transbordo)
+  e 1920px (com ícones).
+
 ## Tema claro estilo iOS + gráficos com cores vivas (15/12/2026)
 
 - Novos `ios-claro.css` (visual, só `body.theme-light`) e `ios-claro.js` (estrutura/comportamento), carregados por último.
