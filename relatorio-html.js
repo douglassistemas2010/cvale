@@ -151,6 +151,14 @@ const RelatorioHtml = (() => {
         };
         const corFrente = Object.fromEntries(D.frentes.map(f => [f.nome, f.cor]));
         const corStatus = (s) => D.coresStatus[s] || '#64748b';
+        // Texto do selo sólido de status: branco se atingir 4,5:1 sobre a cor, senão grafite.
+        const textoStatus = (s) => {
+            const m = /^#?([0-9a-f]{6})$/i.exec(corStatus(s));
+            if (!m) return '#fff';
+            const c = (i) => { const v = parseInt(m[1].substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+            const lum = 0.2126 * c(0) + 0.7152 * c(2) + 0.0722 * c(4);
+            return 1.05 / (lum + 0.05) >= 4.5 ? '#fff' : '#1f2937';
+        };
         const corTipo = (t) => D.coresTipo[t] || '#64748b';
 
         function prazo(d) {
@@ -324,7 +332,7 @@ const RelatorioHtml = (() => {
                     <span class="c-seta" aria-hidden="true"></span>
                     <span class="c-num">${numero}</span>
                     <span class="c-tit"><b>${esc(d.titulo || '(sem título)')}</b>${sub ? `<small>${sub}</small>` : ''}</span>
-                    <span class="c-st"><span class="pill" style="--p:${esc(corStatus(d.status))}">${esc(d.status)}</span></span>
+                    <span class="c-st"><span class="pill pill-st" style="--p:${esc(corStatus(d.status))};--t:${textoStatus(d.status)}">${esc(d.status)}</span></span>
                     <span class="c-pri">${d.prioridade ? `<span class="pill pill-linha" style="--p:${esc(D.coresPrioridade[d.prioridade] || '#64748b')}">${esc(d.prioridade)}</span>` : ''}</span>
                     <span class="c-venc"><b>${esc(fmtData(d.vencimento))}</b><span class="prazo prazo-${pz.k}">${esc(pz.txt)}</span></span>
                     <span class="c-prog"><span class="prog-trilho"><i style="width:${d.progresso}%"></i></span>${d.progresso}%</span>
@@ -558,6 +566,7 @@ background:linear-gradient(90deg,#0a6fb5,var(--ciano));box-shadow:0 4px 12px rgb
 .refs{font-size:11.5px;color:var(--muted)}
 .pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;color:color-mix(in srgb,var(--p) 72%,#000);background:color-mix(in srgb,var(--p) 13%,#fff);border:1px solid color-mix(in srgb,var(--p) 30%,#fff)}
 .pill-linha{background:#fff}
+.pill-st{background:var(--p);color:var(--t,#fff);border-color:color-mix(in srgb,var(--p) 78%,#000)}
 .prazo{font-size:10.5px;font-weight:800;padding:1px 8px;border-radius:99px;white-space:nowrap}
 .prazo-atraso{background:#fee4e2;color:#b42318}.prazo-hoje{background:#ffedd5;color:#c2410c}.prazo-breve{background:#fef3c7;color:#a15c07}
 .prazo-emdia{background:var(--ceu);color:var(--azul)}.prazo-sem{background:#eef2f6;color:#5b7088}.prazo-ok{background:#dcf5ea;color:#0e7a55}

@@ -15,6 +15,12 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
   select do formulário (`index.html`). Conta no grupo "em andamento" da Reunião Semanal (`STATUS_GRUPO_ANDAMENTO`).
 - Planner: sem mapeamento próprio, cai na coluna "A fazer" (padrão de `bucketDoStatus`). Relatório HTML e gráficos
   herdam `STATUS`/`CORES_STATUS` automaticamente.
+- **Badge de status sólido** (mesmo dia): o estilo "vidro" (fundo translúcido + texto na própria cor) deixava
+  ciano/azul/índigo indistinguíveis. Agora `.badge-status-glass` (`style.css`) usa fundo na cor cheia e texto com
+  contraste calculado (`textoSobreCor` em `app.js`: branco se ≥ 4,5:1, senão grafite). Paleta `CORES_STATUS`
+  refeita com matizes separados (Pendente amarelo vivo com texto escuro, Ajuste Backlog roxo `#7e22ce`, Análise
+  Inicial ciano-petróleo, Andamento azul royal, Orçamentação marrom, Deploy verde-oliva etc.). Relatório HTML
+  ganhou o mesmo selo sólido (`.pill-st` em `relatorio-html.js`). Validado em screenshot (tema claro e escuro).
 
 ## Dados divergentes entre rede C.Vale e casa — sincronização com pendências (07/12/2026)
 

@@ -69,21 +69,39 @@
         const TIPOS = ['Incidente', 'Melhoria', 'Projeto', 'Suporte', 'Reunião', 'Análise', 'Integração', 'Outro', 'CSS', 'Ticket'];
         const STATUS = ['Aguardando CSS', 'Aguardando Retorno TI', 'Ajuste Backlog', 'Concluído', 'Em Análise Inicial', 'Em Andamento', 'Em Orçamentação', 'Em Testes Integrados', 'Enviar a Produção', 'Pausado', 'Pendente', 'Realizar Deploy', 'Testes Com Erros'];
         const PRIORIDADES = ['Crítica', 'Alta', 'Média', 'Baixa'];
+        // Paleta com matizes bem separados: o badge de status é sólido (cor cheia), então
+        // tons vizinhos (ex.: ciano × azul × índigo) se confundiam. Cada status tem um matiz próprio;
+        // a cor do texto do badge é escolhida por contraste em `textoSobreCor`.
         const CORES_STATUS = {
-            'Aguardando CSS': '#f59e0b',        // 🟠 Laranja
-            'Aguardando Retorno TI': '#ea580c', // 🟠 Laranja escuro
-            'Ajuste Backlog': '#6366f1',        // 🟣 Índigo — refino/repriorização do backlog
-            'Concluído': '#16a34a',             // 🟢 Verde
-            'Em Análise Inicial': '#06b6d4',   // 🔵 Ciano
-            'Em Andamento': '#3b82f6',          // 🔵 Azul
-            'Em Orçamentação': '#8b5cf6',       // 🟣 Roxo
-            'Em Testes Integrados': '#1d4ed8',  // 🔵 Azul escuro
-            'Enviar a Produção': '#ec4899',     // 💗 Pink
-            'Pausado': '#6b7280',               // ⚫ Cinza
-            'Pendente': '#eab308',              // 🟡 Amarelo
-            'Realizar Deploy': '#14b8a6',       // 🟢 Verde-água
-            'Testes Com Erros': '#dc2626'       // 🔴 Vermelho
+            'Aguardando CSS': '#c2410c',        // 🟠 Laranja queimado
+            'Aguardando Retorno TI': '#9a3412', // 🟤 Ferrugem
+            'Ajuste Backlog': '#7e22ce',        // 🟣 Roxo — refino/repriorização do backlog
+            'Concluído': '#15803d',             // 🟢 Verde
+            'Em Análise Inicial': '#0e7490',    // 🔵 Ciano-petróleo
+            'Em Andamento': '#2563eb',          // 🔵 Azul royal
+            'Em Orçamentação': '#78350f',       // 🟤 Marrom
+            'Em Testes Integrados': '#1e3a8a',  // 🔵 Azul-marinho
+            'Enviar a Produção': '#be185d',     // 💗 Rosa escuro
+            'Pausado': '#4b5563',               // ⚫ Cinza
+            'Pendente': '#facc15',              // 🟡 Amarelo vivo (texto escuro)
+            'Realizar Deploy': '#4d7c0f',       // 🫒 Verde-oliva
+            'Testes Com Erros': '#b91c1c'       // 🔴 Vermelho
         };
+
+        /**
+         * Cor de texto legível sobre um fundo sólido `hex`: branco se atingir contraste
+         * WCAG AA (4,5:1), senão grafite escuro. Usada no badge sólido de status.
+         */
+        function textoSobreCor(hex) {
+            const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+            if (!m) return '#fff';
+            const canal = (i) => {
+                const v = parseInt(m[1].substr(i, 2), 16) / 255;
+                return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            };
+            const lum = 0.2126 * canal(0) + 0.7152 * canal(2) + 0.0722 * canal(4);
+            return 1.05 / (lum + 0.05) >= 4.5 ? '#fff' : '#1f2937';
+        }
 
         const CORES_TIPO = {
             'Incidente': '#dc2626',
@@ -2752,7 +2770,7 @@
                                 </td>
                                 <td style="text-align: center;">${getBadgeFrente(d.origem)}</td>
                                 <td><span style="color: ${d.tipo === 'Incidente' ? '#e11d1d' : d.tipo === 'Melhoria' ? '#16a34a' : '#a78bfa'}; font-weight: ${d.tipo === 'Incidente' || d.tipo === 'Melhoria' ? '700' : '500'};">${escapeHtml(d.tipo)}</span></td>
-                                <td><span class="badge ${d.status === 'Em Testes Integrados' ? 'status-em-testes-integrados' : 'badge-status-glass'}" style="--c: ${CORES_STATUS[d.status] || '#94a3b8'}; ${d.status === 'Em Testes Integrados' ? 'background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; font-weight: 600;' : ''}">${escapeHtml(d.status)}</span></td>
+                                <td><span class="badge ${d.status === 'Em Testes Integrados' ? 'status-em-testes-integrados' : 'badge-status-glass'}" style="--c: ${CORES_STATUS[d.status] || '#64748b'}; --t: ${textoSobreCor(CORES_STATUS[d.status] || '#64748b')}; ${d.status === 'Em Testes Integrados' ? 'background: linear-gradient(135deg, #1e3a8a, #1d4ed8); color: #fff; font-weight: 600;' : ''}">${escapeHtml(d.status)}</span></td>
                                 <td>${templateBadgePrioridade(d.prioridade)}</td>
                                 <td>
                                     <div style="display: flex; align-items: center; gap: 0.5rem;">
