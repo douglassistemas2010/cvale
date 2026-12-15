@@ -31,6 +31,8 @@
     <link rel="stylesheet" href="cards-frente.css?v=20261215b">
     <!-- Modo escuro "painel de palco" (só body.theme-dark; não altera o claro) — por último -->
     <link rel="stylesheet" href="tema-escuro.css?v=20261215c">
+    <!-- Lista de Demandas repaginada (título em 2 linhas, prazo inteligente, prioridade por cor, resumo do grupo) -->
+    <link rel="stylesheet" href="lista-demandas.css?v=20261215a">
     <!-- Tema claro desde o primeiro desenho (o app.js reaplica as variáveis completas) -->
     <style>html, body { background: linear-gradient(135deg, #f4f8fc 0%, #e4f0f8 100%); color: #16293d; }</style>
 </head>
@@ -245,7 +247,6 @@
                                     <th style="cursor: pointer;" data-sort="numero"><span style="display: flex; align-items: center; gap: 0.5rem;">ID Demanda <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
                                     <th style="cursor: pointer;" data-sort="titulo"><span style="display: flex; align-items: center; gap: 0.5rem;">Título <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
                                     <th style="cursor: pointer; width: 120px; text-align: center;" data-sort="numeroOrdem"><span style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">Priorização <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
-                                    <th style="cursor: pointer;" data-sort="origem"><span style="display: flex; align-items: center; gap: 0.5rem;">Frente <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
                                     <th style="cursor: pointer;" data-sort="tipo"><span style="display: flex; align-items: center; gap: 0.5rem;">Categoria <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
                                     <th style="cursor: pointer;" data-sort="status">
                                         <span style="display: flex; align-items: center; gap: 0.5rem;">Status <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span>
@@ -256,13 +257,12 @@
                                     </th>
                                     <th style="cursor: pointer;" data-sort="prioridade"><span style="display: flex; align-items: center; gap: 0.5rem;">Prioridade <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
                                     <th style="cursor: pointer;" data-sort="progresso"><span style="display: flex; align-items: center; gap: 0.5rem;">Progresso <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
-                                    <th style="cursor: pointer;" data-sort="dataAbertura"><span style="display: flex; align-items: center; gap: 0.5rem;">Abertura <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
-                                    <th style="cursor: pointer;" data-sort="vencimento"><span style="display: flex; align-items: center; gap: 0.5rem;">Vencimento <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
+                                    <th style="cursor: pointer;" data-sort="vencimento" title="Situação do prazo (ordena pelo vencimento)"><span style="display: flex; align-items: center; gap: 0.5rem;">Prazo <span class="sort-icon" style="font-size: 0.8em; opacity: 0.5;">↕</span></span></th>
                                 </tr>
                             </thead>
                             <tbody id="demandasTable">
                                 <tr>
-                                    <td colspan="10" class="text-center" style="padding: 2rem;">
+                                    <td colspan="9" class="text-center" style="padding: 2rem;">
                                         <div class="empty-state">
                                             <div class="empty-state-icon">📋</div>
                                             <div class="empty-state-text">Nenhuma demanda encontrada</div>
@@ -466,7 +466,7 @@
     <script src="supabase-config.js?v=20261207"></script>
 
     <script src="notas.js?v=20261127"></script>
-    <script src="app.js?v=20261215c"></script>
+    <script src="app.js?v=20261215d"></script>
     <script src="cards-frente.js?v=20261215b"></script>
     <script src="relatorio-html.js?v=20261215b"></script>
     <script src="planner.js?v=20261127"></script>

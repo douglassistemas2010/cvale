@@ -3214,10 +3214,12 @@
             white-space: normal;
             overflow-wrap: anywhere;
         }
-        .table td:nth-child(5), .table td:nth-child(6), .table td:nth-child(8) { white-space: nowrap; }
-        .table td:nth-child(7) .badge { white-space: nowrap; line-height: 1.25; }
-        .table th:nth-child(9), .table td:nth-child(9) { min-width: 120px; }
-        .table td:nth-child(10), .table td:nth-child(11) { white-space: nowrap; }
+        /* Colunas (desde 15/12/2026, sem Frente e com Abertura+Vencimento juntas em Prazo):
+           1 copiar, 2 ID, 3 Título, 4 Priorização, 5 Categoria, 6 Status, 7 Prioridade, 8 Progresso, 9 Prazo */
+        .table td:nth-child(5), .table td:nth-child(7) { white-space: nowrap; }
+        .table td:nth-child(6) .badge { white-space: nowrap; line-height: 1.25; }
+        .table th:nth-child(8), .table td:nth-child(8) { min-width: 120px; }
+        .table td:nth-child(9) { white-space: nowrap; }
         .table .badge { white-space: nowrap; }
         .table tbody tr.group-header td { white-space: normal; width: auto; min-width: 0; }
 

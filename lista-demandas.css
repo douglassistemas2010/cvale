@@ -1,0 +1,252 @@
+/* =====================================================================
+   lista-demandas.css — tabela da aba Demandas repaginada (15/12/2026)
+   - Título com mais espaço e no máximo 2 linhas (texto completo no title);
+     as demais colunas encolhem ao conteúdo, então cada linha fica baixa.
+   - Prazo inteligente (etiqueta colorida + data e "aberta há N dias").
+   - Prioridade com peso visual; categoria neutra com ícone.
+   - Cabeçalho do grupo com atrasadas, críticas/alta e barra por situação.
+   Carregado por último. FORMA igual nos dois temas; o tema escuro só troca cor.
+   ===================================================================== */
+
+/* ---------- Linhas mais baixas e colunas encostadas ---------- */
+.table tbody tr.group-item td {
+    padding: 0.5rem 0.5rem;
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* Status em caixa normal (como a prioridade): mesma cor, bem mais estreito */
+.table tbody tr.group-item .badge.badge-status-glass,
+.table tbody tr.group-item .badge.status-em-testes-integrados {
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.table tbody tr.group-item td.dm-col-titulo {
+    width: auto;
+    min-width: 260px;
+    white-space: normal;
+}
+
+.dm-titulo {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    font-weight: 600;
+}
+
+/* ---------- Categoria neutra com ícone ---------- */
+.dm-tipo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 0.82rem;
+}
+
+.dm-tipo svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    opacity: 0.75;
+}
+
+.dm-tipo.dm-vazio { opacity: 0.5; }
+
+/* ---------- Prioridade com peso visual (--pc vem do app.js) ---------- */
+.badge.badge-prio {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: color-mix(in srgb, var(--pc) 14%, transparent);
+    color: color-mix(in srgb, var(--pc) 82%, #0f172a);
+    border: 1px solid color-mix(in srgb, var(--pc) 38%, transparent);
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 700;
+}
+
+.badge.badge-prio::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pc);
+    flex: none;
+}
+
+/* Crítica e alta: fundo cheio, para pesarem mais que média e baixa */
+.badge.badge-prio.badge-critica,
+.badge.badge-prio.badge-alta {
+    background: var(--pc);
+    color: #fff;
+    border-color: transparent;
+}
+
+.badge.badge-prio.badge-critica::before,
+.badge.badge-prio.badge-alta::before { background: #fff; }
+
+.badge.badge-prio.badge-critica {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 18%, transparent);
+}
+
+/* ---------- Prazo inteligente ---------- */
+.dm-prazo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    min-width: 128px;
+}
+
+.dm-prazo-chip {
+    --c: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: color-mix(in srgb, var(--c) 82%, #0f172a);
+    border: 1px solid color-mix(in srgb, var(--c) 36%, transparent);
+}
+
+.dm-prazo-chip::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--c);
+    flex: none;
+}
+
+.dm-prazo-ok { --c: #16a34a; }
+.dm-prazo-alerta { --c: #d97706; }
+.dm-prazo-atrasada { --c: #dc2626; }
+.dm-prazo-concluida { --c: #15803d; }
+.dm-prazo-neutro { --c: #64748b; }
+
+.dm-prazo-atrasada {
+    background: #dc2626;
+    color: #fff;
+    border-color: transparent;
+}
+
+.dm-prazo-atrasada::before { background: #fff; }
+
+.dm-prazo-det {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+}
+
+/* ---------- Cabeçalho do grupo com resumo ---------- */
+.table tbody tr.group-header td.dm-grupo-td {
+    padding: 0.7rem 1rem !important;
+}
+
+.dm-grupo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.dm-grupo-total {
+    color: var(--text-tertiary);
+    font-weight: 500;
+    font-size: 0.85rem;
+}
+
+.dm-grupo-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.dm-grupo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: color-mix(in srgb, var(--c) 82%, #0f172a);
+    border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+}
+
+.dm-grupo-chip::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--c);
+}
+
+.dm-grupo-situacao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-left: auto;
+}
+
+.dm-grupo-barra {
+    display: flex;
+    gap: 2px;
+    width: 160px;
+    height: 6px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.2);
+}
+
+.dm-grupo-barra i {
+    display: block;
+    height: 100%;
+    background: var(--c);
+}
+
+.dm-grupo-leg {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+    .dm-grupo-situacao { margin-left: 0; }
+    .dm-grupo-barra { width: 110px; }
+}
+
+/* =====================================================================
+   COR — tema escuro: só o texto das etiquetas suaves clareia para manter contraste
+   ===================================================================== */
+body.theme-dark .badge.badge-prio:not(.badge-critica):not(.badge-alta) {
+    background: color-mix(in srgb, var(--pc) 20%, transparent);
+    color: color-mix(in srgb, var(--pc) 55%, #fff);
+    border-color: color-mix(in srgb, var(--pc) 45%, transparent);
+}
+
+body.theme-dark .dm-prazo-chip:not(.dm-prazo-atrasada),
+body.theme-dark .dm-grupo-chip {
+    background: color-mix(in srgb, var(--c) 20%, transparent);
+    color: color-mix(in srgb, var(--c) 55%, #fff);
+    border-color: color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+body.theme-dark .dm-grupo-barra { background: rgba(255, 255, 255, 0.08); }

@@ -158,8 +158,91 @@
 
         // Badge de prioridade (usado na tabela de Demandas e no card do Kanban —
         // era o mesmo HTML escrito duas vezes antes desta extração).
+        // Cor por peso: crítica vermelho, alta laranja, média amarelo, baixa verde (estilo em lista-demandas.css).
+        const CORES_PRIORIDADE = { 'Crítica': '#dc2626', 'Alta': '#c2410c', 'Média': '#ca8a04', 'Baixa': '#16a34a' };
         function templateBadgePrioridade(prioridade) {
-            return `<span class="badge badge-${escapeHtml(String(prioridade || '').toLowerCase())}">${escapeHtml(prioridade)}</span>`;
+            const nivel = normalizarTexto(prioridade);
+            const cor = CORES_PRIORIDADE[prioridade] || '#64748b';
+            return `<span class="badge badge-prio badge-${escapeHtml(nivel)}" style="--pc: ${cor};">${escapeHtml(prioridade)}</span>`;
+        }
+
+        // Categoria (tipo) neutra, com ícone — sem cor de alerta.
+        const ICONE_TIPO = {
+            'Incidente': '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+            'Melhoria': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+            'Projeto': '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+            'Suporte': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/>',
+            'Reunião': '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+            'Análise': '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+            'Integração': '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+            'CSS': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+            'Ticket': '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>'
+        };
+        const ICONE_TIPO_PADRAO = '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>';
+        function templateTipoDemanda(tipo) {
+            if (!tipo) return '<span class="dm-tipo dm-vazio">—</span>';
+            const icone = ICONE_TIPO[tipo] || ICONE_TIPO_PADRAO;
+            return `<span class="dm-tipo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icone}</svg>${escapeHtml(tipo)}</span>`;
+        }
+
+        // Prazo inteligente da lista de Demandas: etiqueta "vence em N dias" / "atrasada N dias"
+        // (verde ≥ 3 dias, âmbar 0–2 dias — mesma régua do filtro "Vencendo" — e vermelho atrasada),
+        // com a data do vencimento e "aberta há N dias" em texto pequeno embaixo.
+        const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+        function dataISOLocal(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+            return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+        }
+        function diasEntreISO(isoDe, isoAte) {
+            const de = dataISOLocal(isoDe);
+            const ate = dataISOLocal(isoAte);
+            return de && ate ? Math.round((ate - de) / 86400000) : null;
+        }
+        function dataCurtaISO(iso, sempreComAno = false) {
+            const d = dataISOLocal(iso);
+            if (!d) return '';
+            const ano = d.getFullYear() !== new Date().getFullYear() || sempreComAno ? ` ${d.getFullYear()}` : '';
+            return `${d.getDate()} ${MESES_CURTOS[d.getMonth()]}${ano}`;
+        }
+        function templatePrazoDemanda(d) {
+            const hoje = dataLocalISO();
+            const abertaHa = diasEntreISO(d.dataAbertura, hoje);
+            const txtAberta = abertaHa === null ? ''
+                : abertaHa <= 0 ? 'aberta hoje'
+                : abertaHa === 1 ? 'aberta ontem'
+                : `aberta há ${abertaHa} dias`;
+            const venceEm = diasEntreISO(hoje, d.vencimento);
+
+            let situacao, rotulo;
+            if (d.status === 'Concluído') {
+                situacao = 'concluida'; rotulo = 'concluída';
+            } else if (d.status === 'Pausado') {
+                situacao = 'neutro'; rotulo = 'pausada';
+            } else if (venceEm === null) {
+                situacao = 'neutro'; rotulo = 'sem prazo';
+            } else if (venceEm < 0) {
+                situacao = 'atrasada'; rotulo = `atrasada ${-venceEm} dia${venceEm < -1 ? 's' : ''}`;
+            } else if (venceEm === 0) {
+                situacao = 'alerta'; rotulo = 'vence hoje';
+            } else if (venceEm === 1) {
+                situacao = 'alerta'; rotulo = 'vence amanhã';
+            } else {
+                situacao = venceEm < 3 ? 'alerta' : 'ok'; rotulo = `vence em ${venceEm} dias`;
+            }
+
+            const detalhe = d.status === 'Concluído'
+                ? (d.dataConclusao ? `em ${dataCurtaISO(d.dataConclusao)}` : (d.vencimento ? `prazo ${dataCurtaISO(d.vencimento)}` : ''))
+                : [dataCurtaISO(d.vencimento), txtAberta].filter(Boolean).join(' · ');
+            const dica = [
+                d.dataAbertura ? `Abertura: ${dataCurtaISO(d.dataAbertura, true)}` : '',
+                d.vencimento ? `Vencimento: ${dataCurtaISO(d.vencimento, true)}` : '',
+                d.dataConclusao ? `Conclusão: ${dataCurtaISO(d.dataConclusao, true)}` : ''
+            ].filter(Boolean).join(' · ');
+
+            return `<div class="dm-prazo" title="${escapeHtml(dica)}">
+                <span class="dm-prazo-chip dm-prazo-${situacao}">${escapeHtml(rotulo)}</span>
+                ${detalhe ? `<small class="dm-prazo-det">${escapeHtml(detalhe)}</small>` : ''}
+            </div>`;
         }
 
         // Progresso "efetivo" de uma demanda: enquanto está Pendente ou Em
@@ -2664,7 +2747,7 @@
 
                 // Empty state quando nenhuma demanda
                 if (!demandas || demandas.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="11" class="text-center" style="padding: 2rem;"><div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">Nenhuma demanda encontrada</div></div></td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="text-center" style="padding: 2rem;"><div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">Nenhuma demanda encontrada</div></div></td></tr>`;
                     return;
                 }
 
@@ -2702,17 +2785,45 @@
                     // Encolhida por padrão — só expande se a frente estiver no Set frentesExpandidas (persistido em localStorage)
                     const frenteExpandida = this.frentesExpandidas.has(frente);
 
-                    // Header do grupo (frente) - clicável para expandir/encolher, badge de cor da frente + contagem
+                    // Resumo do grupo (mesma régua dos cards por frente do Dashboard): atrasadas e
+                    // críticas/alta só entre as em aberto + barra em aberto / em teste / concluídas.
+                    const abertasF = demandasFrente.filter(d => d.status !== 'Concluído');
+                    const emTesteF = abertasF.filter(d => STATUS_GRUPO_TESTE.includes(d.status)).length;
+                    const emAbertoF = abertasF.length - emTesteF;
+                    const concluidasF = demandasFrente.length - abertasF.length;
+                    const atrasadasF = abertasF.filter(d => { const r = d.obterSLARestante(); return r !== null && r < 0; }).length;
+                    const criticasF = abertasF.filter(d => d.prioridade === 'Crítica' || d.prioridade === 'Alta').length;
+                    const corFrente = corDaFrente(frente);
+                    const corTesteF = CORES_STATUS['Em Testes Integrados'] || '#1e3a8a';
+                    const corConcluidaF = CORES_STATUS['Concluído'] || '#15803d';
+                    const segF = (n, c, rot) => (n ? `<i style="flex: ${n}; --c: ${c};" title="${rot}: ${n}"></i>` : '');
+                    const chipsF = [
+                        atrasadasF ? `<span class="dm-grupo-chip" style="--c: #dc2626;">${atrasadasF} atrasada${atrasadasF > 1 ? 's' : ''}</span>` : '',
+                        criticasF ? `<span class="dm-grupo-chip" style="--c: #ea580c;">${criticasF} crítica${criticasF > 1 ? 's' : ''}/alta</span>` : '',
+                        !atrasadasF && !criticasF && abertasF.length ? '<span class="dm-grupo-chip" style="--c: #16a34a;">sem alertas</span>' : ''
+                    ].join('');
+                    const legendaF = [
+                        `${emAbertoF} em aberto`,
+                        emTesteF ? `${emTesteF} em teste` : '',
+                        concluidasF ? `${concluidasF} concluída${concluidasF > 1 ? 's' : ''}` : ''
+                    ].filter(Boolean).join(' · ');
+
+                    // Header do grupo (frente) - clicável para expandir/encolher, badge de cor da frente + contagem + resumo
                     let html = `
                         <tr class="group-header" data-frente="${escapeHtml(frente)}" onclick="app.toggleFrente('${escapeAttrJs(frente)}')" style="cursor: pointer;">
-                            <td colspan="11" style="padding: 1rem; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.4px;">
-                                <span style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <td colspan="9" class="dm-grupo-td">
+                                <div class="dm-grupo">
                                     <span class="group-chevron" style="display: inline-flex; transition: transform 0.15s ease; transform: rotate(${frenteExpandida ? '90' : '0'}deg); opacity: 0.6;">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                                     </span>
                                     ${getBadgeFrente(frente)}
-                                    <span style="color: var(--text-tertiary); font-weight: 400; font-size: 0.85rem; opacity: 0.7;">${demandasFrente.length} demanda${demandasFrente.length > 1 ? 's' : ''}</span>
-                                </span>
+                                    <span class="dm-grupo-total">${demandasFrente.length} demanda${demandasFrente.length > 1 ? 's' : ''}</span>
+                                    ${chipsF ? `<span class="dm-grupo-chips">${chipsF}</span>` : ''}
+                                    <span class="dm-grupo-situacao">
+                                        <span class="dm-grupo-barra" role="img" aria-label="${legendaF}">${segF(emAbertoF, corFrente, 'Em aberto')}${segF(emTesteF, corTesteF, 'Em teste')}${segF(concluidasF, corConcluidaF, 'Concluídas')}</span>
+                                        <span class="dm-grupo-leg">${legendaF}</span>
+                                    </span>
+                                </div>
                             </td>
                         </tr>
                     `;
@@ -2735,13 +2846,6 @@
                             'concluido': `<span class="badge badge-success">✓ Concluído</span>`
                         }[statusSLA] || '';
 
-                        const formatarData = (data) => {
-                            if (!data) return '—';
-                            const [ano, mes, dia] = data.split('-');
-                            const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-                            return `${parseInt(dia)} ${meses[parseInt(mes) - 1]} ${ano}`;
-                        };
-
                         // Verde neon (mesma paleta do ícone de status abaixo) para número e título
                         // quando a demanda está Concluída — destaque visual imediato na tabela.
                         const isConcluido = d.status === 'Concluído';
@@ -2749,9 +2853,8 @@
                             ? 'color: #10b981; text-shadow: 0 0 8px rgba(16, 185, 129, 0.6);'
                             : 'color: var(--text-primary);';
 
-                        // Ícone de status especial: Concluído (verde) ou Top 3 C4C (vermelho)
-                        // Sempre tem um espaço de 28px para manter alinhamento
-                        let iconeStatus = '<span style="display: inline-block; width: 28px; height: 28px;"></span>'; // placeholder invisível
+                        // Ícone de status especial: Concluído (verde). Sem placeholder: o espaço vai para o título
+                        let iconeStatus = '';
                         if (isConcluido) {
                             // Ícone OK verde para demandas concluídas
                             iconeStatus = '<span title="Concluído" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 6px; box-shadow: 0 0 12px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.3);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>';
@@ -2765,7 +2868,7 @@
                                     </button>
                                 </td>
                                 <td style="${corNumeroTitulo}"><span class="num-com-link"><strong>${numEsc}</strong>${htmlLinkCentral(d.numeroTicket || d.numero)}</span>${(d.numeroTicket && d.numeroTicket !== d.numero) || (d.numeroCss && d.numeroCss !== d.numero) ? `<div class="num-refs">${d.numeroTicket && d.numeroTicket !== d.numero ? `<span title="Ticket na Central de Serviços">Ticket ${escapeHtml(d.numeroTicket)}</span>` : ''}${d.numeroCss && d.numeroCss !== d.numero ? `<span title="Número da CSS">CSS ${escapeHtml(d.numeroCss)}</span>` : ''}</div>` : ''}</td>
-                                <td style="${corNumeroTitulo}">${tituloEsc}</td>
+                                <td class="dm-col-titulo" style="${corNumeroTitulo}"><span class="dm-titulo" title="${tituloEsc}">${tituloEsc}</span></td>
                                 <td style="text-align: center;">
                                     <div class="order-controls" onclick="event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
                                         <button class="order-btn" onclick="app.moverDemanda('${numJsEsc}', '${frenteJsEsc}', 'up')" title="Subir prioridade">▲</button>
@@ -2774,8 +2877,7 @@
                                         ${iconeStatus}
                                     </div>
                                 </td>
-                                <td style="text-align: center;">${getBadgeFrente(d.origem)}</td>
-                                <td><span style="color: ${d.tipo === 'Incidente' ? '#e11d1d' : d.tipo === 'Melhoria' ? '#16a34a' : '#a78bfa'}; font-weight: ${d.tipo === 'Incidente' || d.tipo === 'Melhoria' ? '700' : '500'};">${escapeHtml(d.tipo)}</span></td>
+                                <td>${templateTipoDemanda(d.tipo)}</td>
                                 <td><span class="badge ${d.status === 'Em Testes Integrados' ? 'status-em-testes-integrados' : 'badge-status-glass'}" style="--c: ${CORES_STATUS[d.status] || '#64748b'}; --t: ${textoSobreCor(CORES_STATUS[d.status] || '#64748b')}; ${d.status === 'Em Testes Integrados' ? 'background: linear-gradient(135deg, #1e3a8a, #1d4ed8); color: #fff; font-weight: 600;' : ''}">${escapeHtml(d.status)}</span></td>
                                 <td>${templateBadgePrioridade(d.prioridade)}</td>
                                 <td>
@@ -2786,8 +2888,7 @@
                                         <small>${progressoExibido(d)}%</small>
                                     </div>
                                 </td>
-                                <td style="color: var(--text-secondary);"><small>${d.dataAbertura ? formatarData(d.dataAbertura) : '-'}</small></td>
-                                <td style="color: ${new Date(d.vencimento) < new Date().setHours(0,0,0,0) && d.status !== 'Concluído' ? '#ef4444' : 'var(--text-primary)'};"><small>${new Date(d.vencimento) < new Date().setHours(0,0,0,0) && d.status !== 'Concluído' ? '⚠️ ' : ''}${formatarData(d.vencimento)}</small></td>
+                                <td>${templatePrazoDemanda(d)}</td>
                             </tr>
                         `;
                     }).join('');

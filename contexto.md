@@ -9,6 +9,27 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Lista de Demandas repaginada — 1ª rodada (15/12/2026)
+
+- Itens 1, 2, 4 e 7 da proposta aprovada pelo usuário; estilo em `lista-demandas.css` (carregado por último, forma igual
+  nos dois temas, escuro só clareia o texto das etiquetas suaves). Helpers em `app.js`: `templatePrazoDemanda`,
+  `templateTipoDemanda`, `CORES_PRIORIDADE` e `templateBadgePrioridade` (este vale também no Kanban e na Timeline).
+- **Colunas (9)**: copiar, ID, Título, Priorização, Categoria, Status, Prioridade, Progresso, Prazo. Saiu a coluna Frente
+  (repetia o cabeçalho do grupo); Abertura + Vencimento viraram **Prazo** (ordena pelo vencimento; a ordenação por abertura
+  deixou de existir na tela). `colspan` 11 → 9; `nth-child` do `style.css` remapeado.
+- **Título** em no máximo 2 linhas (texto completo no `title`); demais colunas `width: 1%` + `nowrap` e status em caixa
+  normal, então o título absorve a sobra (1366px: 180 → 302px; 1920px: quase sempre 1 linha). Sem o placeholder de 28px
+  na Priorização (o ✓ só aparece nas concluídas).
+- **Prazo inteligente**: etiqueta "vence em N dias" (verde ≥ 3), "vence hoje/amanhã/em 2 dias" (âmbar — mesma régua do
+  filtro "Vencendo"), "atrasada N dias" (vermelho cheio); "pausada", "sem prazo", "concluída". Embaixo, data curta (ano só
+  se diferente do atual) + "aberta há N dias"; datas completas no `title`. Datas lidas como dia local (sem desvio de UTC).
+- **Prioridade**: crítica vermelho e alta laranja-escuro `#c2410c` (fundo cheio, texto branco com contraste ≥ 4,5),
+  média amarelo e baixa verde (fundo suave). **Categoria** neutra com ícone.
+- **Cabeçalho do grupo**: chips de atrasadas e críticas/alta (mesma régua dos cards por frente) ou "sem alertas" e barra
+  fina em aberto / em teste / concluídas com legenda.
+- Validado em Edge headless com dados reais (83 demandas): 1366 e 1440 claro, 1920 escuro, sem erro de console e sem
+  rolagem horizontal. Pendente (2ª rodada): barra de tempo do prazo, aviso de demanda parada e controles só no hover.
+
 ## Cards por frente com contexto (mini tendência, situação, alertas) (15/12/2026)
 
 - Os 4 cards fixos do `index.html` (C4C/ESG/MKT/SAP, cores antigas, sem Dev Interno/Outro) viraram `#cardsTipoGrid`
