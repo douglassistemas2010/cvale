@@ -46,13 +46,15 @@
     const clarear = (hex, p) => mix(hex, 255, p);
     const escurecer = (hex, p) => mix(hex, 0, p);
 
-    // Tema claro: cores mais vivas e com contraste sobre o fundo branco. Mantém o matiz (a legenda
-    // continua batendo com os badges), sobe a saturação e escurece só os tons claros demais
-    // (amarelo, azul-céu, verde-água) para luminosidade ≤ 50%. Cinzas continuam cinzas.
+    // Cores vibrantes nos dois temas, mantendo o matiz (a legenda continua batendo com os badges):
+    // sobe a saturação; no claro limita a luminosidade a 32–52% (contraste sobre o branco: amarelo,
+    // azul-céu e verde-água não ficam lavados); no escuro a 45–62% (brilham sobre o azul-marinho).
+    // Cinzas continuam cinzas.
     const memoCorViva = new Map();
-    function corVivaClaro(hex) {
+    function corVibrante(hex, claro) {
         if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
-        if (memoCorViva.has(hex)) return memoCorViva.get(hex);
+        const chave = hex + (claro ? 'c' : 'e');
+        if (memoCorViva.has(chave)) return memoCorViva.get(chave);
         const [r, g, b] = hexRgb(hex).map((v) => v / 255);
         const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
         let h = 0, s = 0, l = (max + min) / 2;
@@ -62,25 +64,33 @@
             h *= 60;
             if (h < 0) h += 360;
         }
-        if (s > 0.12) { s = Math.min(1, s * 1.18 + 0.06); l = clamp(l, 0.3, 0.5); } else { l = clamp(l, 0.3, 0.46); }
+        if (s > 0.12) {
+            s = Math.min(1, s * 1.3 + 0.1);
+            l = claro ? clamp(l, 0.32, 0.52) : clamp(l, 0.45, 0.62);
+        } else {
+            l = claro ? clamp(l, 0.3, 0.46) : clamp(l, 0.5, 0.66);
+        }
         const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
         const [r1, g1, b1] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
         const saida = '#' + [r1, g1, b1].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
-        memoCorViva.set(hex, saida);
+        memoCorViva.set(chave, saida);
         return saida;
     }
-    const coresDoTema = (lista) => (document.body.classList.contains('theme-light') ? (lista || []).map(corVivaClaro) : (lista || []));
+    const coresDoTema = (lista) => {
+        const claro = document.body.classList.contains('theme-light');
+        return (lista || []).map((c) => corVibrante(c, claro));
+    };
 
     function tema() {
         const claro = document.body.classList.contains('theme-light');
         return {
             claro,
-            texto: claro ? '#16293d' : '#ffffff',
-            suave: claro ? 'rgba(22,41,61,.62)' : 'rgba(255,255,255,.70)',
-            grade: claro ? 'rgba(22,41,61,.13)' : 'rgba(255,255,255,.12)',
-            eixo: claro ? 'rgba(22,41,61,.38)' : 'rgba(255,255,255,.38)',
-            fundoTip: claro ? 'rgba(255,255,255,.97)' : 'rgba(7,24,44,.95)',
-            neon: claro ? '#0089c4' : '#7fd8f5',
+            texto: claro ? '#16293d' : '#eef6fb',
+            suave: claro ? 'rgba(22,41,61,.62)' : 'rgba(180,202,219,.85)',
+            grade: claro ? 'rgba(22,41,61,.13)' : 'rgba(125,211,252,.09)',
+            eixo: claro ? 'rgba(22,41,61,.38)' : 'rgba(125,211,252,.28)',
+            fundoTip: claro ? 'rgba(255,255,255,.97)' : 'rgba(10,26,46,.97)',
+            neon: claro ? '#0089c4' : '#5eead4',
             contornoRotulo: claro ? 'rgba(0,25,50,.55)' : 'rgba(0,0,0,.5)'
         };
     }
@@ -190,7 +200,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = T.suave;
-        ctx.font = `600 13px ${FONTE}`;
+        ctx.font = `500 13px ${FONTE}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(texto || 'Sem dados para exibir', W / 2, H / 2 - 6);
@@ -199,9 +209,9 @@
 
     function tooltip(ctx, W, H, T, titulo, linha, mouse, cor) {
         ctx.save();
-        ctx.font = `800 12px ${FONTE}`;
+        ctx.font = `700 12px ${FONTE}`;
         const w1 = ctx.measureText(titulo).width;
-        ctx.font = `600 12px ${FONTE}`;
+        ctx.font = `500 12px ${FONTE}`;
         const w2 = ctx.measureText(linha).width;
         const w = Math.max(w1, w2) + 28;
         const h = 46;
@@ -228,10 +238,10 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = T.texto;
-        ctx.font = `800 12px ${FONTE}`;
+        ctx.font = `700 12px ${FONTE}`;
         ctx.fillText(titulo, x + 18, y + 16);
         ctx.fillStyle = T.suave;
-        ctx.font = `600 12px ${FONTE}`;
+        ctx.font = `500 12px ${FONTE}`;
         ctx.fillText(linha, x + 18, y + 33);
         ctx.restore();
     }
@@ -255,13 +265,13 @@
 
         const rowHprev = (H - 14 - 30) / n;
         // rótulo da categoria: cresce com o card, limitado pelo maior texto e pela altura da linha
-        const fonte = ajustarFonte(ctx, labels, 700, clamp(W / 25, 13, 17), W * 0.47 - 22, 11.5);
-        const fonteRot = Math.max(10.5, Math.min(fonte, rowHprev * 0.62));
+        const fonte = ajustarFonte(ctx, labels, 600, clamp(W / 28, 11.5, 15), W * 0.47 - 22, 10.5);
+        const fonteRot = Math.max(10, Math.min(fonte, rowHprev * 0.6));
         // valor e percentual: maiores que o rótulo, mas cabendo na altura da linha
-        const fonteVal = Math.max(11, Math.min(clamp(W / 21, 15, 20), rowHprev * 0.8));
+        const fonteVal = Math.max(10.5, Math.min(clamp(W / 24, 13, 17.5), rowHprev * 0.78));
         const fontePct = fonteVal * 0.72;
-        const fonteEixo = clamp(W / 34, 10.5, 13);
-        ctx.font = `700 ${fonteRot}px ${FONTE}`;
+        const fonteEixo = clamp(W / 38, 10, 12);
+        ctx.font = `600 ${fonteRot}px ${FONTE}`;
         const maiorRotulo = Math.max(...labels.map((r) => ctx.measureText(r).width));
         const padL = clamp(maiorRotulo + 22, 90, W * 0.47);
         const padR = clamp(fonteVal * 4.4, 64, 100);
@@ -277,7 +287,7 @@
 
         // grade e eixo X (com números, para conferência)
         ctx.save();
-        ctx.font = `600 ${fonteEixo}px ${FONTE}`;
+        ctx.font = `500 ${fonteEixo}px ${FONTE}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (let k = 0; k <= 4; k++) {
@@ -319,7 +329,7 @@
             if (g.hover >= 0 && !hover) ctx.globalAlpha = 0.55;
 
             // nome da categoria
-            ctx.font = `700 ${fonteRot}px ${FONTE}`;
+            ctx.font = `600 ${fonteRot}px ${FONTE}`;
             ctx.textAlign = 'right';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = T.texto;
@@ -418,12 +428,12 @@
             const lx = x0 + len + depth + 9;
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.font = `800 ${fonteVal}px ${FONTE}`;
+            ctx.font = `700 ${fonteVal}px ${FONTE}`;
             ctx.fillStyle = T.texto;
             const txtValor = String(mostrado);
             ctx.fillText(txtValor, lx, yc + 1);
             const wv = ctx.measureText(txtValor).width;
-            ctx.font = `700 ${fontePct}px ${FONTE}`;
+            ctx.font = `600 ${fontePct}px ${FONTE}`;
             ctx.fillStyle = hover ? col : T.suave;
             ctx.fillText(fmtPct(valor, total), lx + wv + 6, yc + 1);
             ctx.restore();
@@ -483,14 +493,14 @@
         // centro da rosca afastado da borda o bastante para as ondas do piso (até 1,32 R) não cortarem
         const cxLado = Math.max(R * 1.3 + 4, W * 0.24);
         const lwEst = lado ? W - (cxLado + R + 30) - 6 : Math.min(W - 16, 320);
-        let fVal = clamp(W / 24, 14, 18);
+        let fVal = clamp(W / 27, 12.5, 16);
         let fPct = fVal * 0.78;
         const ctxMed = g.canvas.getContext('2d');
-        ctxMed.font = `600 ${fPct}px ${FONTE}`;
+        ctxMed.font = `500 ${fPct}px ${FONTE}`;
         const wpMed = ctxMed.measureText('100%').width;
-        ctxMed.font = `800 ${fVal}px ${FONTE}`;
+        ctxMed.font = `700 ${fVal}px ${FONTE}`;
         const wvMed = ctxMed.measureText('000').width;
-        let fNome = ajustarFonte(ctxMed, labels, 600, clamp(W / 23, 14, 17.5), lwEst - 22 - wpMed - wvMed - 14, 11.5);
+        let fNome = ajustarFonte(ctxMed, labels, 500, clamp(W / 26, 12, 15.5), lwEst - 22 - wpMed - wvMed - 14, 10.5);
         let LH = Math.round(Math.max(fNome, fVal) * 2.05);
         if (lado && n) {
             // legenda compacta: as linhas cabem na altura-alvo; fontes encolhem junto (mínimo legível)
@@ -695,7 +705,7 @@
                 const rm = (R + rin) / 2;
                 const x = cx + ox + Math.cos(am) * rm;
                 const y = cy + oy + Math.sin(am) * rm * tilt;
-                ctx.font = `800 ${Math.round(clamp(R * 0.15, 14, 18)) + (i === hov ? 2 : 0)}px ${FONTE}`;
+                ctx.font = `700 ${Math.round(clamp(R * 0.13, 12, 16)) + (i === hov ? 2 : 0)}px ${FONTE}`;
                 ctx.textAlign = 'center';
                 ctx.lineWidth = 3;
                 ctx.strokeStyle = T.contornoRotulo;
@@ -703,7 +713,7 @@
                 ctx.fillStyle = '#ffffff';
                 ctx.fillText(txt, x, y);
                 if (s.full >= 0.7) {
-                    ctx.font = `700 ${Math.round(clamp(R * 0.11, 11, 13))}px ${FONTE}`;
+                    ctx.font = `600 ${Math.round(clamp(R * 0.1, 10, 12))}px ${FONTE}`;
                     ctx.lineWidth = 2.5;
                     ctx.strokeText(fmtPct(valores[i], total), x, y + 15);
                     ctx.fillText(fmtPct(valores[i], total), x, y + 15);
@@ -713,7 +723,7 @@
                 const sn = Math.sin(am);
                 const x = cx + ox + c * (R + 14);
                 const y = cy + oy + sn * (ry + 10) + (sn > 0 ? depth * 0.6 : 0);
-                ctx.font = `800 ${Math.round(clamp(R * 0.14, 13, 17))}px ${FONTE}`;
+                ctx.font = `700 ${Math.round(clamp(R * 0.12, 11.5, 15))}px ${FONTE}`;
                 ctx.textAlign = c > 0.25 ? 'left' : (c < -0.25 ? 'right' : 'center');
                 ctx.fillStyle = cores[i] || COR_OUTROS;
                 ctx.lineWidth = 3;
@@ -729,10 +739,10 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = T.texto;
-        ctx.font = `800 ${Math.round(R * 0.36)}px ${FONTE}`;
+        ctx.font = `700 ${Math.round(R * 0.32)}px ${FONTE}`;
         ctx.fillText(String(Math.round(total * p)), cx, cy - 4);
         ctx.fillStyle = T.suave;
-        ctx.font = `700 ${Math.max(10, Math.round(R * 0.13))}px ${FONTE}`;
+        ctx.font = `600 ${Math.max(10, Math.round(R * 0.13))}px ${FONTE}`;
         ctx.fillText('TOTAL', cx, cy + R * 0.2);
         ctx.restore();
 
@@ -772,17 +782,17 @@
                 // valor e % à direita; nome à esquerda
                 const xDir = lx + lw - 2;
                 ctx.textAlign = 'right';
-                ctx.font = `600 ${fPct}px ${FONTE}`;
+                ctx.font = `500 ${fPct}px ${FONTE}`;
                 ctx.fillStyle = T.suave;
                 const pct = fmtPct(valores[i], total);
                 ctx.fillText(pct, xDir, yc);
                 const wp = ctx.measureText('100%').width;
-                ctx.font = `800 ${fVal}px ${FONTE}`;
+                ctx.font = `700 ${fVal}px ${FONTE}`;
                 ctx.fillStyle = T.texto;
                 ctx.fillText(String(valores[i]), xDir - wp - 8, yc);
                 const wv = ctx.measureText('000').width;
                 ctx.textAlign = 'left';
-                ctx.font = `${g.hover === i ? 800 : 600} ${fNome}px ${FONTE}`;
+                ctx.font = `${g.hover === i ? 700 : 500} ${fNome}px ${FONTE}`;
                 ctx.fillStyle = T.texto;
                 const maxNome = Math.max(30, lw - 22 - wp - wv - 14);
                 ctx.fillText(elipsar(ctx, rot, maxNome), lx + 20, yc);
@@ -831,7 +841,7 @@
         const todos = series.flatMap((s) => s.valores);
         if (n < 2 || !todos.some((v) => v > 0)) { estadoVazio(ctx, W, H, T, 'Sem datas para a linha do tempo'); return; }
 
-        const fonteEixo = clamp(W / 34, 10.5, 13);
+        const fonteEixo = clamp(W / 38, 10, 12);
         const esc = escala(Math.max(...todos));
         const padL = clamp(fonteEixo * 2.6, 28, 40);
         const padR = 16;
@@ -845,7 +855,7 @@
 
         // legenda no topo
         ctx.save();
-        ctx.font = `700 ${fonteEixo}px ${FONTE}`;
+        ctx.font = `600 ${fonteEixo}px ${FONTE}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         let lx = padL;
@@ -862,7 +872,7 @@
 
         // grade e eixo Y
         ctx.save();
-        ctx.font = `600 ${fonteEixo}px ${FONTE}`;
+        ctx.font = `500 ${fonteEixo}px ${FONTE}`;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         for (let k = 0; k <= 4; k++) {
@@ -922,7 +932,7 @@
             ctx.restore();
             pts.forEach(([x, y], i) => {
                 const h = g.hover === i;
-                ctx.fillStyle = T.claro ? '#ffffff' : '#0b2540';
+                ctx.fillStyle = T.claro ? '#ffffff' : '#0c1d33';
                 ctx.strokeStyle = s.cor;
                 ctx.lineWidth = 2.2;
                 ctx.beginPath();

@@ -1,0 +1,467 @@
+/* =========================================================================
+   tema-escuro.css — Modo escuro "painel de palco" (15/12/2026)
+   Referência: telão da 19ª Convenção C.Vale ("Juntos na mesma direção").
+   Ingredientes:
+     1. fundo azul-marinho quase preto e liso (sem gradiente brilhante);
+     2. painéis planos, borda fina de 1px, sem vidro/reflexo/desfoque;
+     3. um único acento — turquesa — em rótulos, ícones e aba ativa;
+     4. pêssego só no número principal (ponto focal), números grandes e tabulares;
+     5. rótulos pequenos em caixa alta e espaçados.
+   REGRA: tudo aqui vive sob body.theme-dark — o tema claro não é tocado.
+   Carregado por ÚLTIMO (depois de ios-claro.css): vence os blocos escuros
+   antigos de style.css / ui-moderno.css / vidro-ios.css / refino-ui.css por ordem,
+   sem apagá-los (reverter = remover o <link> deste arquivo).
+   ========================================================================= */
+
+/* ---------- Tokens ---------- */
+body.theme-dark {
+    --ed-fundo: #06111f;
+    --ed-fundo-2: #0a1a2e;
+    --ed-superficie: #0c1d33;
+    --ed-superficie-2: #10253f;
+    --ed-superficie-3: #153050;
+    --ed-linha: rgba(125, 211, 252, 0.12);
+    --ed-linha-forte: rgba(94, 234, 212, 0.34);
+    --ed-turquesa: #2dd4bf;
+    --ed-turquesa-suave: #5eead4;
+    --ed-pessego: #f6b48f;
+    --ed-coral: #ff8a7a;
+    --ed-texto: #eef6fb;
+    --ed-texto-2: #b4cadb;
+    --ed-texto-3: #8aa6bd;
+
+    /* Tokens já existentes, redefinidos só no escuro */
+    --cyan: var(--ed-turquesa);
+    --frente-c4c-branco: #38bdf8; /* card de tipo C4C: azul-céu da frente, não branco */
+    --text-primary: var(--ed-texto);
+    --text-secondary: var(--ed-texto-2);
+    --text-tertiary: var(--ed-texto-3);
+    --border-color: var(--ed-linha);
+    --border-light: rgba(125, 211, 252, 0.2);
+    --glass: var(--ed-superficie);
+    --glass-border: var(--ed-linha);
+    --bg-card: var(--ed-superficie);
+
+    /* ui-moderno.css (campos, selects, menus) */
+    --ui-surface: var(--ed-superficie-2);
+    --ui-surface-2: var(--ed-superficie);
+    --ui-border: rgba(125, 211, 252, 0.2);
+    --ui-border-soft: var(--ed-linha);
+    --ui-text: var(--ed-texto);
+    --ui-muted: var(--ed-texto-3);
+    --ui-hover: rgba(45, 212, 191, 0.08);
+    --ui-active: rgba(45, 212, 191, 0.16);
+    --ui-active-text: var(--ed-turquesa-suave);
+    --ui-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    --ui-field: rgba(255, 255, 255, 0.03);
+    --ui-ring: rgba(45, 212, 191, 0.4);
+
+    /* vidro-ios.css: o "vidro" vira superfície plana */
+    --vi-fundo: var(--ed-superficie);
+    --vi-fundo-forte: var(--ed-superficie-2);
+    --vi-borda: var(--ed-linha);
+    --vi-sombra: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 32px rgba(0, 0, 0, 0.28);
+    --vi-gloss: none;
+    --vi-linha: rgba(255, 255, 255, 0.022);
+    --vi-linha-hover: rgba(45, 212, 191, 0.07);
+    --vi-linha-topo: rgba(255, 255, 255, 0.05);
+    --vi-linha-base: rgba(125, 211, 252, 0.08);
+    --vi-grupo: rgba(255, 255, 255, 0.03);
+
+    color: var(--ed-texto);
+}
+
+body.theme-dark ::selection { background: rgba(45, 212, 191, 0.3); }
+
+/* ---------- Fundo: sem manchas coloridas, só um halo turquesa discreto no topo ---------- */
+body.theme-dark #tab-dashboard::before,
+body.theme-dark .tab-content:not(#tab-dashboard)::before {
+    background-image: none;
+}
+
+body.theme-dark .content-area {
+    background: radial-gradient(900px 380px at 85% -8%, rgba(45, 212, 191, 0.07), transparent 70%);
+}
+
+/* ---------- Cabeçalho: faixa escura lisa com fio turquesa ---------- */
+body.theme-dark .header {
+    background: linear-gradient(180deg, #081a2f, #06131f);
+    border-bottom: 1px solid var(--ed-linha-forte);
+    box-shadow: none;
+}
+
+body.theme-dark .header::after { border-color: rgba(94, 234, 212, 0.08); box-shadow: none; }
+
+body.theme-dark .header .theme-toggle {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--ed-linha);
+}
+
+body.theme-dark .header .theme-btn.active { background: rgba(45, 212, 191, 0.16); }
+
+body.theme-dark .header .btn-secondary {
+    background: transparent;
+    color: var(--ed-texto);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+}
+
+body.theme-dark .header .btn-secondary:hover {
+    background: rgba(45, 212, 191, 0.08);
+    border-color: var(--ed-linha-forte);
+}
+
+body.theme-dark .header .btn-neon-green {
+    background: var(--ed-turquesa);
+    color: #04241f;
+    box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.4), 0 6px 18px rgba(45, 212, 191, 0.18);
+}
+
+body.theme-dark .header .btn-neon-green:hover {
+    background: var(--ed-turquesa-suave);
+    box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.6), 0 8px 22px rgba(45, 212, 191, 0.26);
+}
+
+/* ---------- Abas: caixa alta espaçada, ativa em turquesa com sublinhado ---------- */
+body.theme-dark .tabs {
+    background: #06131f;
+    border-bottom: 1px solid var(--ed-linha);
+    box-shadow: none;
+}
+
+body.theme-dark .tabs .tab {
+    color: var(--ed-texto-3);
+    text-transform: uppercase;
+    font-size: 0.78rem;
+    letter-spacing: 0.09em;
+    border-radius: 8px !important;
+}
+
+body.theme-dark .tabs .tab:hover { color: var(--ed-texto); background: rgba(255, 255, 255, 0.04); }
+
+body.theme-dark .tabs .tab.active,
+body.theme-dark .tabs .tab.active:hover,
+body.theme-dark .tabs .tab.active svg { color: var(--ed-turquesa-suave); }
+
+/* refino-ui.css deixa na aba ativa um gradiente azul de tamanho 0 só para a guarda de contraste
+   (contraste.js) "ver" o fundo. Aqui o fundo real é escuro: sem esta troca a guarda escurece o turquesa. */
+body.theme-dark .tabs .tab.active,
+body.theme-dark .tabs .tab.active:hover { background-image: linear-gradient(#0b1f33, #0b1f33); }
+
+/* O indicador deslizante (refino-ui.js) vira um sublinhado turquesa */
+body.theme-dark .tab-slider {
+    border-radius: 8px;
+    background: rgba(45, 212, 191, 0.07);
+    box-shadow: inset 0 -2px 0 var(--ed-turquesa);
+}
+
+body.theme-dark .tab-slider::after { display: none; }
+
+/* Sem o indicador (antes do JS), a ativa ganha o mesmo sublinhado */
+body.theme-dark .tabs:not(.tem-slider) .tab.active {
+    box-shadow: inset 0 -2px 0 var(--ed-turquesa);
+}
+
+/* ---------- Títulos ---------- */
+body.theme-dark .tab-content h2 { color: var(--ed-texto); }
+body.theme-dark .tab-content h2::before { color: var(--ed-turquesa); }
+
+/* Títulos de seção ("Volume operacional", "Distribuição por tipo"): caixa alta turquesa */
+body.theme-dark .tab-content h3 {
+    color: var(--ed-turquesa-suave) !important; /* o HTML traz cor inline */
+    font-size: 0.8rem !important;
+    letter-spacing: 0.16em !important;
+    font-weight: 800;
+}
+
+body.theme-dark .tab-content h3::before {
+    width: 18px;
+    height: 2px;
+    background: var(--ed-turquesa);
+}
+
+/* ---------- Hero do Dashboard: painel plano, KPIs com pêssego no principal ---------- */
+body.theme-dark .ui-hero {
+    background-color: var(--ed-superficie);
+    background-image: radial-gradient(520px 240px at 88% 0%, rgba(45, 212, 191, 0.10), transparent 70%);
+    border: 1px solid var(--ed-linha);
+    border-radius: 18px;
+    box-shadow: none;
+}
+
+body.theme-dark .ui-hero::before,
+body.theme-dark .ui-hero::after { border-color: rgba(94, 234, 212, 0.07); }
+
+body.theme-dark .ui-hero p { color: var(--ed-texto-2); }
+
+body.theme-dark #tab-dashboard .ui-hero-kpi {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--ed-linha);
+    border-radius: 12px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+body.theme-dark #tab-dashboard .ui-hero-kpi::before,
+body.theme-dark #tab-dashboard .ui-hero-kpi::after { display: none; }
+
+body.theme-dark .ui-hero-kpi b { font-size: 1.7rem; color: var(--ed-texto); }
+body.theme-dark .ui-hero-kpi:first-child b { color: var(--ed-pessego); }
+body.theme-dark .ui-hero-kpi.alerta b { color: var(--ed-coral); }
+body.theme-dark .ui-hero-kpi.ok b { color: var(--ed-turquesa-suave); }
+
+body.theme-dark .ui-hero-kpi span {
+    color: var(--ed-texto-3);
+    text-transform: uppercase;
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+}
+
+body.theme-dark .ui-hero-kpi span svg { color: var(--ed-turquesa); }
+
+/* ---------- Cards do Dashboard: planos, borda fina, sem reflexo ---------- */
+body.theme-dark #tab-dashboard .card,
+body.theme-dark #tab-dashboard .tipo-card,
+body.theme-dark #tab-dashboard .stat-small,
+body.theme-dark .card,
+body.theme-dark .stat-small {
+    background: var(--ed-superficie);
+    border: 1px solid var(--ed-linha);
+    border-radius: 16px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+}
+
+/* Tipo (frente): fio superior na cor da frente, em vez da tinta colorida */
+body.theme-dark #tab-dashboard .tipo-card {
+    background: var(--ed-superficie);
+    box-shadow: inset 0 2px 0 var(--card-color, var(--ed-turquesa));
+}
+
+body.theme-dark #tab-dashboard .card::before,
+body.theme-dark #tab-dashboard .card::after,
+body.theme-dark #tab-dashboard .tipo-card::before,
+body.theme-dark #tab-dashboard .tipo-card::after,
+body.theme-dark #tab-dashboard .stat-small::before,
+body.theme-dark #tab-dashboard .stat-small::after { display: none; }
+
+@media (hover: hover) {
+    body.theme-dark #tab-dashboard .card:hover,
+    body.theme-dark #tab-dashboard .tipo-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--ed-linha-forte);
+        background-color: var(--ed-superficie-2);
+    }
+}
+
+body.theme-dark .card-title {
+    color: var(--ed-texto-2);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+/* Ícone de traço turquesa, como os círculos do telão */
+body.theme-dark #tab-dashboard .card-icon,
+body.theme-dark #tab-dashboard .card-icon svg {
+    color: var(--ed-turquesa);
+    stroke: var(--ed-turquesa);
+    opacity: 0.9;
+}
+
+body.theme-dark .card-value { font-variant-numeric: tabular-nums; }
+
+/* Os números são texto em gradiente (--primary → --info, style.css): no escuro viram turquesa.
+   Total = número principal → pêssego sólido */
+body.theme-dark #cardsStatusGrid .card:first-child .card-value {
+    background: none;
+    color: var(--ed-pessego);
+    -webkit-text-fill-color: var(--ed-pessego);
+}
+body.theme-dark #cardsStatusGrid .card:first-child .card-subtitle { color: var(--ed-texto-3); }
+
+body.theme-dark .progress-bar { background: rgba(255, 255, 255, 0.06); }
+
+body.theme-dark .tipo-card-label,
+body.theme-dark .card-subtitle { letter-spacing: 0.02em; }
+
+/* ---------- Superfícies das demais abas (tabela, filtros, kanban, timeline, reunião, insights) ---------- */
+body.theme-dark .table-container,
+body.theme-dark .kanban-column,
+body.theme-dark .timeline-kpi,
+body.theme-dark .timeline-gantt,
+body.theme-dark .filters-bar,
+body.theme-dark .reu-kpi,
+body.theme-dark .reu-panel,
+body.theme-dark .ins-kpi,
+body.theme-dark .ins-panel,
+body.theme-dark .ins-stat,
+body.theme-dark .chart-container {
+    background: var(--ed-superficie);
+    border: 1px solid var(--ed-linha);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+body.theme-dark .filters-bar { border-radius: 16px; }
+
+/* ---------- Tabela ---------- */
+body.theme-dark .table th {
+    color: var(--ed-turquesa-suave);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+}
+
+body.theme-dark .table tbody tr.group-item:hover td,
+body.theme-dark .table tbody tr:not(.group-header):hover td { border-top-color: rgba(45, 212, 191, 0.3); }
+
+/* Cabeçalho de grupo (frente): barra vertical na cor da frente, como "Soja ▲" no telão */
+body.theme-dark .table tbody tr.group-header td {
+    --frente-cor: var(--ed-turquesa);
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    box-shadow: inset 3px 0 0 var(--frente-cor);
+}
+
+body.theme-dark .table tbody tr.group-header:hover td { background: rgba(45, 212, 191, 0.06); }
+
+body.theme-dark .table tbody tr.group-header[data-frente="C4C"] td { --frente-cor: #38bdf8; }
+body.theme-dark .table tbody tr.group-header[data-frente="SAP"] td { --frente-cor: #3b6cf0; }
+body.theme-dark .table tbody tr.group-header[data-frente="ESG"] td { --frente-cor: #22a35a; }
+body.theme-dark .table tbody tr.group-header[data-frente="MKT"] td { --frente-cor: #facc15; }
+body.theme-dark .table tbody tr.group-header[data-frente="Dev Interno"] td { --frente-cor: #f97316; }
+body.theme-dark .table tbody tr.group-header[data-frente="Outro"] td { --frente-cor: #8b95a5; }
+
+/* ---------- Campos e filtros ---------- */
+body.theme-dark .search-box input,
+body.theme-dark .filter-select,
+body.theme-dark .custom-select-trigger,
+body.theme-dark .form-input,
+body.theme-dark .form-textarea {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(125, 211, 252, 0.18);
+    color: var(--ed-texto);
+}
+
+body.theme-dark .search-box input:focus,
+body.theme-dark .filter-select:focus,
+body.theme-dark .custom-select.open .custom-select-trigger,
+body.theme-dark .form-input:focus,
+body.theme-dark .form-textarea:focus {
+    border-color: var(--ed-turquesa);
+    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+}
+
+body.theme-dark .custom-select-trigger:hover { border-color: var(--ed-linha-forte); }
+
+body.theme-dark .custom-select-menu {
+    background: var(--ed-superficie-2);
+    border: 1px solid rgba(125, 211, 252, 0.2);
+}
+
+body.theme-dark .custom-select-option.active { color: var(--ed-turquesa-suave); background: rgba(45, 212, 191, 0.12); }
+
+body.theme-dark .form-select,
+body.theme-dark .form-select option,
+body.theme-dark .filter-select option { background: var(--ed-superficie-2) !important; }
+
+body.theme-dark ::placeholder,
+body.theme-dark .search-box input::placeholder { color: var(--ed-texto-3); }
+
+/* ---------- Controles ativos: o azul C.Vale vira turquesa ---------- */
+/* Segmentados (Planner "Tudo/Por status", Reunião "Semana anterior", Timeline "Mês") */
+body.theme-dark .pl-seg-btn.ativo,
+body.theme-dark .reu-seg-btn.ativo,
+body.theme-dark .timeline-period-btn.active {
+    color: var(--ed-turquesa-suave);
+    background: rgba(45, 212, 191, 0.14);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.38);
+}
+
+/* Botão principal ("+ Minha tarefa", salvar etc.): turquesa sólido com texto escuro */
+body.theme-dark .btn-primary {
+    color: #04241f;
+    background: var(--ed-turquesa);
+    box-shadow: 0 6px 18px rgba(45, 212, 191, 0.18);
+}
+
+body.theme-dark .btn-primary:hover { background: var(--ed-turquesa-suave); }
+
+/* "Gravar" do histórico de interações (notas.css) */
+body.theme-dark .nt-btn-primario,
+body.theme-dark .nt-btn-primario:hover { color: #04241f; background: var(--ed-turquesa); box-shadow: none; }
+body.theme-dark .nt-btn-primario:hover { background: var(--ed-turquesa-suave); }
+body.theme-dark .btn-primary svg { color: #04241f; }
+
+body.theme-dark input[type="checkbox"]:checked { background: var(--ed-turquesa); }
+body.theme-dark .ui-cal-dia.sel { background: var(--ed-turquesa); color: #04241f; box-shadow: none; }
+
+/* Fio no topo dos modais */
+body.theme-dark .modal-content::before,
+body.theme-dark .confirm-modal-content::before { background: var(--ed-turquesa); height: 3px; }
+
+/* ---------- Kanban ---------- */
+body.theme-dark .kanban-card {
+    background: var(--ed-superficie-2);
+    border: 1px solid var(--ed-linha);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+
+/* ---------- Planner ---------- */
+body.theme-dark .pl-raiz,
+body.theme-dark .pl-drawer {
+    --gl-fundo: var(--ed-superficie);
+    --gl-fundo-col: rgba(255, 255, 255, 0.02);
+    --gl-borda: rgba(125, 211, 252, 0.16);
+    --gl-borda-fina: var(--ed-linha);
+    --gl-sombra: 0 10px 26px rgba(0, 0, 0, 0.26);
+    --gl-sombra-hover: 0 0 0 1px var(--ed-linha-forte), 0 14px 32px rgba(0, 0, 0, 0.34);
+    --gl-brilho: none;
+    --gl-blur: none;
+}
+
+body.theme-dark .pl-drawer { background: var(--ed-fundo-2); }
+
+/* ---------- Modais ---------- */
+body.theme-dark .modal-content,
+body.theme-dark .modal-torre-content,
+body.theme-dark .confirm-modal-content {
+    background: var(--ed-fundo-2);
+    border: 1px solid rgba(125, 211, 252, 0.18);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Toast e rodapé ---------- */
+body.theme-dark .toast {
+    background: var(--ed-superficie-2);
+    border: 1px solid var(--ed-linha);
+    box-shadow: inset 3px 0 0 var(--tc), 0 16px 38px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.theme-dark .app-footer {
+    color: var(--ed-texto-3);
+    background: transparent;
+    border: 1px solid var(--ed-linha);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.theme-dark .app-footer-marca { color: var(--ed-turquesa); }
+
+/* ---------- Links e destaques pontuais ---------- */
+body.theme-dark .link-central { color: var(--ed-turquesa-suave); }
+
+/* Barra de rolagem discreta */
+body.theme-dark ::-webkit-scrollbar-thumb { background: rgba(125, 211, 252, 0.18); border-radius: 8px; }
+body.theme-dark ::-webkit-scrollbar-track { background: transparent; }

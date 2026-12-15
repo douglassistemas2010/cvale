@@ -555,27 +555,29 @@
 
             // ===== CONFIGURAÇÃO CENTRALIZADA DE TEMAS =====
             THEMES = {
+                // Escuro "painel de palco" (15/12/2026, referência: telão da 19ª Convenção):
+                // marinho quase preto e liso + acento turquesa. Visual completo em tema-escuro.css.
                 dark: {
                     bodyClass: 'theme-dark',
-                    pageBackground: 'linear-gradient(135deg, #00294a 0%, #003a5c 55%, #04507f 100%)',
+                    pageBackground: 'radial-gradient(1200px 520px at 50% -12%, #0d2742 0%, rgba(13, 39, 66, 0) 70%), linear-gradient(180deg, #07142a 0%, #06111f 100%)',
                     vars: {
-                        '--bg-primary': '#00294a',
-                        '--bg-secondary': '#003a5c',
-                        '--bg-tertiary': '#04507f',
-                        '--bg-card': 'rgba(255, 255, 255, 0.08)',
-                        '--bg-overlay': 'rgba(0, 41, 74, 0.8)',
-                        '--glass': 'rgba(255, 255, 255, 0.10)',
-                        '--glass-border': 'rgba(255, 255, 255, 0.26)',
-                        '--text-primary': '#f4f8fc',
-                        '--text-secondary': '#cfe6f4',
-                        '--text-tertiary': '#9fbdd3',
-                        '--border-color': 'rgba(255, 255, 255, 0.16)',
-                        '--border-light': 'rgba(255, 255, 255, 0.26)',
-                        '--primary': '#00a9dc',
-                        '--success': '#14966b',
-                        '--danger': '#ef4444',
-                        '--warning': '#f5c242',
-                        '--info': '#38c6e8'
+                        '--bg-primary': '#06111f',
+                        '--bg-secondary': '#0a1a2e',
+                        '--bg-tertiary': '#10253f',
+                        '--bg-card': '#0c1d33',
+                        '--bg-overlay': 'rgba(4, 10, 20, 0.78)',
+                        '--glass': '#0c1d33',
+                        '--glass-border': 'rgba(125, 211, 252, 0.12)',
+                        '--text-primary': '#eef6fb',
+                        '--text-secondary': '#b4cadb',
+                        '--text-tertiary': '#8aa6bd',
+                        '--border-color': 'rgba(125, 211, 252, 0.12)',
+                        '--border-light': 'rgba(125, 211, 252, 0.2)',
+                        '--primary': '#2dd4bf',
+                        '--success': '#2dd4bf',
+                        '--danger': '#ff8a7a',
+                        '--warning': '#f6c453',
+                        '--info': '#5eead4'
                     }
                 },
                 light: {

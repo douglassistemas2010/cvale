@@ -9,6 +9,22 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Modo escuro novo "painel de palco" (15/12/2026)
+
+- Referência: telão da 19ª Convenção C.Vale. Marinho quase preto e liso, painéis planos com borda de 1px, acento único
+  turquesa (`#2dd4bf`/`#5eead4`), pêssego (`#f6b48f`) só no número principal (Total e "Em aberto"), rótulos em caixa
+  alta espaçada, abas em caixa alta com sublinhado turquesa (o `.tab-slider` vira sublinhado).
+- **Só o escuro mudou**: tudo em `tema-escuro.css` (carregado por último, regras sob `body.theme-dark`) + bloco
+  `THEMES.dark` do `app.js` + valores do lado escuro dos ternários de `graficos.js`. O claro foi comparado pixel a pixel
+  antes/depois nas 6 abas: idêntico. Reverter = tirar o `<link>` de `tema-escuro.css` (os blocos escuros antigos de
+  style/ui-moderno/vidro-ios/refino-ui continuam lá, só sobrescritos).
+- Grupos da tela Demandas: barra vertical à esquerda na cor da frente (seletor `tr.group-header[data-frente=...]`).
+- Pegadinha: a guarda de contraste (`contraste.js`) mede o gradiente azul de tamanho 0 da aba ativa; no escuro ele foi
+  trocado por um gradiente escuro, senão a guarda escurecia o texto turquesa.
+- Números dos cards são texto em gradiente (`--primary`→`--info`): no escuro, turquesa; o Total usa pêssego sólido.
+- Mantido: o app continua abrindo sempre no claro (escuro vale só na sessão).
+- Pendência anterior (não causada por esta mudança): no celular (~400px) as abas ficam cortadas em 40px no tema escuro.
+
 ## Cards de status do Dashboard numa linha só (15/12/2026)
 
 - `#cardsStatusGrid` (refino-ui.css): `grid-auto-flow: column` + `grid-auto-columns: minmax(0,1fr)` — todos os status numa
