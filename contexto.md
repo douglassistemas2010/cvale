@@ -9,6 +9,21 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Lista de Demandas repaginada — 2ª rodada (15/12/2026)
+
+- **Barra de tempo do prazo** (item 3): linha fina sob a etiqueta do prazo com a parte do intervalo abertura → vencimento
+  que já passou (verde/âmbar/vermelho, igual à etiqueta; atrasada = 100%). Só em aberto com as duas datas; percentual no
+  `title`.
+- **Demanda parada** (item 5): em aberto (nem concluída nem pausada) e sem movimento há **14 dias ou mais**
+  (`DIAS_DEMANDA_PARADA`). Movimento = registro no `historico` (exceto "Priorização:", que é só reordenar) ou nota
+  criada/editada; sem nenhum, vale a abertura. Aviso "parada há N dias" sob o título e chip "N paradas" no cabeçalho do
+  grupo ("sem alertas" só sem atrasadas, críticas/alta e paradas). Helpers `infoDemandaParada` e `templateDemandaParada`.
+  Obs.: o histórico só existe desde a aba Planner; demandas antigas sem registro contam a partir da última nota/abertura.
+- **Controles no hover** (item 6): copiar e ▲/▼ (classe `.dm-acao`) ficam invisíveis até passar o mouse ou focar a linha
+  (`:focus-within`, acessível por teclado); o número da priorização continua sempre visível. Em tela sem hover ficam visíveis.
+- Validado com dados reais: 1366 claro e 1920 escuro, sem erro de console, sem rolagem horizontal, 40 barras, 8 paradas,
+  controles com opacidade 0 → 1 no hover. Altura média da linha 64 → ~70px (barra + aviso de parada).
+
 ## Lista de Demandas repaginada — 1ª rodada (15/12/2026)
 
 - Itens 1, 2, 4 e 7 da proposta aprovada pelo usuário; estilo em `lista-demandas.css` (carregado por último, forma igual
@@ -28,7 +43,7 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
 - **Cabeçalho do grupo**: chips de atrasadas e críticas/alta (mesma régua dos cards por frente) ou "sem alertas" e barra
   fina em aberto / em teste / concluídas com legenda.
 - Validado em Edge headless com dados reais (83 demandas): 1366 e 1440 claro, 1920 escuro, sem erro de console e sem
-  rolagem horizontal. Pendente (2ª rodada): barra de tempo do prazo, aviso de demanda parada e controles só no hover.
+  rolagem horizontal. 2ª rodada (itens 3, 5 e 6) entregue no mesmo dia — ver seção acima.
 
 ## Cards por frente com contexto (mini tendência, situação, alertas) (15/12/2026)
 

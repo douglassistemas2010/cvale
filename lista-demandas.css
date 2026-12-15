@@ -5,6 +5,8 @@
    - Prazo inteligente (etiqueta colorida + data e "aberta há N dias").
    - Prioridade com peso visual; categoria neutra com ícone.
    - Cabeçalho do grupo com atrasadas, críticas/alta e barra por situação.
+   - 2ª rodada: barra de tempo do prazo, sinal de demanda parada e
+     controles (copiar, subir/descer) só ao passar o mouse.
    Carregado por último. FORMA igual nos dois temas; o tema escuro só troca cor.
    ===================================================================== */
 
@@ -149,6 +151,58 @@
     white-space: nowrap;
 }
 
+/* Barra de tempo: parte do intervalo abertura → vencimento que já passou (--c vem do app.js) */
+.dm-prazo-barra {
+    display: block;
+    width: 100%;
+    max-width: 140px;
+    height: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.25);
+}
+
+.dm-prazo-barra i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--c);
+}
+
+/* ---------- Demanda parada (em aberto e sem movimento há 14+ dias) ---------- */
+.dm-parada {
+    --c: #b45309;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--c);
+    white-space: nowrap;
+}
+
+.dm-parada svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+}
+
+/* ---------- Controles (copiar, subir/descer) só ao passar o mouse ou com foco ---------- */
+.table tbody tr.group-item .dm-acao {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.table tbody tr.group-item:hover .dm-acao,
+.table tbody tr.group-item:focus-within .dm-acao {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .table tbody tr.group-item .dm-acao { opacity: 1; }
+}
+
 /* ---------- Cabeçalho do grupo com resumo ---------- */
 .table tbody tr.group-header td.dm-grupo-td {
     padding: 0.7rem 1rem !important;
@@ -250,3 +304,5 @@ body.theme-dark .dm-grupo-chip {
 }
 
 body.theme-dark .dm-grupo-barra { background: rgba(255, 255, 255, 0.08); }
+body.theme-dark .dm-prazo-barra { background: rgba(255, 255, 255, 0.1); }
+body.theme-dark .dm-parada { color: #fbbf24; }

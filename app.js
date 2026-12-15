@@ -233,16 +233,59 @@
             const detalhe = d.status === 'Concluído'
                 ? (d.dataConclusao ? `em ${dataCurtaISO(d.dataConclusao)}` : (d.vencimento ? `prazo ${dataCurtaISO(d.vencimento)}` : ''))
                 : [dataCurtaISO(d.vencimento), txtAberta].filter(Boolean).join(' · ');
+            // Barra de tempo: quanto do intervalo abertura → vencimento já passou (só em aberto com as duas datas).
+            let pctPrazo = null;
+            if (['ok', 'alerta', 'atrasada'].includes(situacao) && d.dataAbertura) {
+                const total = diasEntreISO(d.dataAbertura, d.vencimento);
+                const passado = diasEntreISO(d.dataAbertura, hoje);
+                if (total !== null && passado !== null) {
+                    pctPrazo = situacao === 'atrasada' || total <= 0 ? 100
+                        : Math.max(0, Math.min(100, Math.round((passado / total) * 100)));
+                }
+            }
+            const CORES_BARRA_PRAZO = { ok: '#16a34a', alerta: '#d97706', atrasada: '#dc2626' };
+            const barra = pctPrazo === null ? ''
+                : `<span class="dm-prazo-barra" style="--c: ${CORES_BARRA_PRAZO[situacao]};" role="img" aria-label="${pctPrazo}% do prazo consumido"><i style="width: ${pctPrazo}%;"></i></span>`;
+
             const dica = [
                 d.dataAbertura ? `Abertura: ${dataCurtaISO(d.dataAbertura, true)}` : '',
                 d.vencimento ? `Vencimento: ${dataCurtaISO(d.vencimento, true)}` : '',
-                d.dataConclusao ? `Conclusão: ${dataCurtaISO(d.dataConclusao, true)}` : ''
+                d.dataConclusao ? `Conclusão: ${dataCurtaISO(d.dataConclusao, true)}` : '',
+                pctPrazo !== null ? `${pctPrazo}% do prazo consumido` : ''
             ].filter(Boolean).join(' · ');
 
             return `<div class="dm-prazo" title="${escapeHtml(dica)}">
                 <span class="dm-prazo-chip dm-prazo-${situacao}">${escapeHtml(rotulo)}</span>
+                ${barra}
                 ${detalhe ? `<small class="dm-prazo-det">${escapeHtml(detalhe)}</small>` : ''}
             </div>`;
+        }
+
+        // Demanda parada: em aberto (nem concluída nem pausada) e sem movimento registrado há
+        // DIAS_DEMANDA_PARADA dias ou mais. Movimento = registro no histórico (exceto só reordenar)
+        // ou nota criada/editada; sem nenhum dos dois, vale a data de abertura.
+        const DIAS_DEMANDA_PARADA = 14;
+        function dataMovimentoISO(valor) {
+            if (!valor) return '';
+            if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor;
+            const data = new Date(valor);
+            return isNaN(data) ? '' : dataLocalISO(data);
+        }
+        function infoDemandaParada(d) {
+            if (d.status === 'Concluído' || d.status === 'Pausado') return null;
+            const datas = [d.dataAbertura];
+            (Array.isArray(d.historico) ? d.historico : []).forEach(h => {
+                if (!/^Prioriza/.test(h.texto || '')) datas.push(h.em);
+            });
+            (Array.isArray(d.notas) ? d.notas : []).forEach(n => datas.push(n.em, n.editadoEm));
+            const ultimo = datas.map(dataMovimentoISO).filter(Boolean).sort().pop();
+            if (!ultimo) return null;
+            const dias = diasEntreISO(ultimo, dataLocalISO());
+            return dias !== null && dias >= DIAS_DEMANDA_PARADA ? { dias, desde: ultimo } : null;
+        }
+        function templateDemandaParada(info) {
+            if (!info) return '';
+            return `<small class="dm-parada" title="Sem movimento registrado (status, campos ou notas) desde ${escapeHtml(dataCurtaISO(info.desde, true))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>parada há ${info.dias} dias</small>`;
         }
 
         // Progresso "efetivo" de uma demanda: enquanto está Pendente ou Em
@@ -2793,6 +2836,7 @@
                     const concluidasF = demandasFrente.length - abertasF.length;
                     const atrasadasF = abertasF.filter(d => { const r = d.obterSLARestante(); return r !== null && r < 0; }).length;
                     const criticasF = abertasF.filter(d => d.prioridade === 'Crítica' || d.prioridade === 'Alta').length;
+                    const paradasF = abertasF.filter(d => infoDemandaParada(d)).length;
                     const corFrente = corDaFrente(frente);
                     const corTesteF = CORES_STATUS['Em Testes Integrados'] || '#1e3a8a';
                     const corConcluidaF = CORES_STATUS['Concluído'] || '#15803d';
@@ -2800,7 +2844,8 @@
                     const chipsF = [
                         atrasadasF ? `<span class="dm-grupo-chip" style="--c: #dc2626;">${atrasadasF} atrasada${atrasadasF > 1 ? 's' : ''}</span>` : '',
                         criticasF ? `<span class="dm-grupo-chip" style="--c: #ea580c;">${criticasF} crítica${criticasF > 1 ? 's' : ''}/alta</span>` : '',
-                        !atrasadasF && !criticasF && abertasF.length ? '<span class="dm-grupo-chip" style="--c: #16a34a;">sem alertas</span>' : ''
+                        paradasF ? `<span class="dm-grupo-chip" style="--c: #b45309;" title="Em aberto sem movimento há ${DIAS_DEMANDA_PARADA} dias ou mais">${paradasF} parada${paradasF > 1 ? 's' : ''}</span>` : '',
+                        !atrasadasF && !criticasF && !paradasF && abertasF.length ? '<span class="dm-grupo-chip" style="--c: #16a34a;">sem alertas</span>' : ''
                     ].join('');
                     const legendaF = [
                         `${emAbertoF} em aberto`,
@@ -2863,17 +2908,17 @@
                         return `
                             <tr class="group-item" data-numero="${numEsc}" data-frente="${escapeHtml(frente)}" style="${frenteExpandida ? '' : 'display: none;'} color: var(--text-primary); background: transparent; cursor: pointer; --st: ${CORES_STATUS[d.status] || '#94a3b8'};" onclick="app.editarDemanda('${numJsEsc}')">
                                 <td style="text-align: center; padding: 1rem 0.5rem;" onclick="event.stopPropagation();">
-                                    <button class="btn btn-xs btn-secondary" onclick="app.copiarLinhaDemanda('${numJsEsc}')" title="Copiar número e descrição (Teams, e-mail...)">
+                                    <button class="btn btn-xs btn-secondary dm-acao" onclick="app.copiarLinhaDemanda('${numJsEsc}')" title="Copiar número e descrição (Teams, e-mail...)" aria-label="Copiar número e descrição">
                                         <span data-icon="copy"></span>
                                     </button>
                                 </td>
                                 <td style="${corNumeroTitulo}"><span class="num-com-link"><strong>${numEsc}</strong>${htmlLinkCentral(d.numeroTicket || d.numero)}</span>${(d.numeroTicket && d.numeroTicket !== d.numero) || (d.numeroCss && d.numeroCss !== d.numero) ? `<div class="num-refs">${d.numeroTicket && d.numeroTicket !== d.numero ? `<span title="Ticket na Central de Serviços">Ticket ${escapeHtml(d.numeroTicket)}</span>` : ''}${d.numeroCss && d.numeroCss !== d.numero ? `<span title="Número da CSS">CSS ${escapeHtml(d.numeroCss)}</span>` : ''}</div>` : ''}</td>
-                                <td class="dm-col-titulo" style="${corNumeroTitulo}"><span class="dm-titulo" title="${tituloEsc}">${tituloEsc}</span></td>
+                                <td class="dm-col-titulo" style="${corNumeroTitulo}"><span class="dm-titulo" title="${tituloEsc}">${tituloEsc}</span>${templateDemandaParada(infoDemandaParada(d))}</td>
                                 <td style="text-align: center;">
                                     <div class="order-controls" onclick="event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
-                                        <button class="order-btn" onclick="app.moverDemanda('${numJsEsc}', '${frenteJsEsc}', 'up')" title="Subir prioridade">▲</button>
+                                        <button class="order-btn dm-acao" onclick="app.moverDemanda('${numJsEsc}', '${frenteJsEsc}', 'up')" title="Subir prioridade" aria-label="Subir prioridade">▲</button>
                                         <span class="badge" style="background: linear-gradient(135deg, #2d5a8c, #1f3a54); color: #ffffff; font-weight: 700; padding: 0.4rem 0.6rem; border-radius: 6px; min-width: 32px; text-align: center;">${isConcluido || !d.numeroOrdem ? '—' : d.numeroOrdem + 'º'}</span>
-                                        <button class="order-btn" onclick="app.moverDemanda('${numJsEsc}', '${frenteJsEsc}', 'down')" title="Descer prioridade">▼</button>
+                                        <button class="order-btn dm-acao" onclick="app.moverDemanda('${numJsEsc}', '${frenteJsEsc}', 'down')" title="Descer prioridade" aria-label="Descer prioridade">▼</button>
                                         ${iconeStatus}
                                     </div>
                                 </td>
