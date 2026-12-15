@@ -9,6 +9,13 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Cores das frentes e badge de frente sólido (15/12/2026)
+
+- `CORES_FRENTE` (`app.js`) definido pelo usuário: C4C azul-céu `#38bdf8`, SAP azul forte `#1d4ed8`, MKT amarelo
+  `#facc15`, Dev Interno laranja `#f97316`, ESG verde `#15803d`, Outro cinza `#6b7280`. Mesmas cores em `COR_FRENTE`
+  do relatório HTML. As variáveis `--frente-c4c-branco`/`--frente-outro-branco` (`style.css`) deixaram de ser usadas.
+- `.frente-badge` (`style.css`) agora é sólido como o de status: fundo `--fc` e texto `--ft` (de `textoSobreCor`).
+
 ## Relatório HTML: margens laterais fluidas (15/12/2026)
 
 - `.wrap` em `relatorio-html.js`: largura máxima 1280px → 1560px e margem lateral fixa de 24px → `clamp(16px, 3.2vw, 56px)`

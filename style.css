@@ -1026,8 +1026,8 @@
 
         /* ===== FRENTE BADGE (substitui as logos-imagem por texto elegante) =====
            Chip com a cor do contexto de cada frente (SAP/C4C/ESG/MKT/etc).
-           A cor vem da variável inline --fc; o fundo é um tint translúcido dela,
-           a borda um traço sutil e o texto a cor sólida em peso forte. */
+           Badge sólido: fundo na cor da frente (--fc inline) e texto com contraste
+           calculado (--ft inline, ver textoSobreCor em app.js). */
         .frente-badge {
             --fc: #6eb3e0;
             display: inline-flex;
@@ -1040,11 +1040,11 @@
             letter-spacing: 0.04em;
             text-transform: uppercase;
             white-space: nowrap;
-            color: var(--fc);
-            background:
-                linear-gradient(135deg, color-mix(in srgb, var(--fc) 22%, transparent), color-mix(in srgb, var(--fc) 12%, transparent));
-            border: 1px solid color-mix(in srgb, var(--fc) 45%, transparent);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            color: var(--ft, #fff);
+            background: var(--fc);
+            border: 1px solid color-mix(in srgb, var(--fc) 78%, #000);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                0 1px 3px color-mix(in srgb, var(--fc) 35%, transparent);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 

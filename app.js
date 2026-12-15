@@ -122,13 +122,15 @@
         // Cada frente/origem tem uma cor de identidade, usada nos badges de texto
         // que substituíram as antigas logos-imagem (SAP/C4C/MKT). Mesmas cores já
         // aplicadas nos cards de "Distribuição por Tipo".
+        // Badge sólido: o texto (branco ou grafite) vem de textoSobreCor, então tons claros
+        // como amarelo e azul-céu continuam legíveis em qualquer tema.
         const CORES_FRENTE = {
-            'C4C': 'var(--frente-c4c-branco)',   // branco neon (escurece sozinho no tema claro, ver style.css)
-            'SAP': '#00b3ff',                    // azul neon
-            'ESG': '#16a34a',                    // verde escuro
-            'MKT': '#7a1fff',                    // roxo forte
-            'Dev Interno': '#ff6a00',            // laranja neon
-            'Outro': 'var(--frente-outro-branco)' // branco neon (escurece sozinho no tema claro, ver style.css)
+            'C4C': '#38bdf8',          // azul-céu
+            'SAP': '#1d4ed8',          // azul forte
+            'ESG': '#15803d',          // verde
+            'MKT': '#facc15',          // amarelo
+            'Dev Interno': '#f97316',  // laranja
+            'Outro': '#6b7280'         // cinza
         };
         // Aliases de origens antigas/variações -> chave canônica de CORES_FRENTE
         const ALIAS_FRENTE = {
@@ -151,7 +153,7 @@
             const nomeEsc = escapeHtml(nome);
             const cor = corDaFrente(nome);
             const classe = tamanho === 'lg' ? 'frente-badge frente-badge-lg' : 'frente-badge';
-            return `<span class="${classe}" style="--fc: ${cor};" title="${nomeEsc}">${nomeEsc}</span>`;
+            return `<span class="${classe}" style="--fc: ${cor}; --ft: ${textoSobreCor(cor)};" title="${nomeEsc}">${nomeEsc}</span>`;
         }
 
         // Badge de prioridade (usado na tabela de Demandas e no card do Kanban —
@@ -4579,7 +4581,7 @@
                     html += `<div class="timeline-frente-group ${colapsado ? 'collapsed' : ''}" data-frente="${escapeHtml(grupo.frente)}">`;
                     html += '<div class="timeline-frente-header">';
                     html += `<span class="timeline-frente-caret">▼</span>`;
-                    html += `<span class="frente-badge" style="--fc:${corFrente};">${escapeHtml(grupo.frente)}</span>`;
+                    html += `<span class="frente-badge" style="--fc:${corFrente}; --ft:${textoSobreCor(corFrente)};">${escapeHtml(grupo.frente)}</span>`;
                     html += `<span class="timeline-frente-nome" style="color:${corFrente};">${escapeHtml(grupo.frente)}</span>`;
                     html += `<span class="timeline-frente-count">— ${grupo.demandas.length} demanda${grupo.demandas.length !== 1 ? 's' : ''}</span>`;
                     html += '</div>';

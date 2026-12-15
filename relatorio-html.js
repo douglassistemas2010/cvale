@@ -20,8 +20,9 @@ const RelatorioHtml = (() => {
     // Cores fixas (o relatório não tem as variáveis de tema do app)
     // Paleta do padrão oficial de apresentações C.Vale (navy/azul/ciano/dourado/ok)
     const COR_FRENTE = {
-        'C4C': '#005a9c', 'SAP': '#00a9dc', 'ESG': '#14966b',
-        'Dev Interno': '#e08a00', 'MKT': '#7a3cf0', 'Outro': '#5b7088'
+        // Mesmas cores de CORES_FRENTE do app (azul-céu, azul forte, verde, laranja, amarelo, cinza)
+        'C4C': '#38bdf8', 'SAP': '#1d4ed8', 'ESG': '#15803d',
+        'Dev Interno': '#f97316', 'MKT': '#facc15', 'Outro': '#6b7280'
     };
     // Ícones no estilo Lucide (traço 2, cantos arredondados), embutidos no arquivo
     const IC = {
