@@ -298,7 +298,9 @@ body.theme-light .toast {
    C. COR — tema escuro ("painel de palco": marinho liso, acento turquesa, sem vidro)
    ===================================================================== */
 body.theme-dark .ios-barra {
-    background: linear-gradient(180deg, rgba(8, 26, 47, 0.96), rgba(6, 19, 31, 0.94));
+    background: linear-gradient(180deg, rgba(8, 26, 47, 0.86), rgba(6, 19, 31, 0.8));
+    -webkit-backdrop-filter: blur(26px) saturate(150%); /* mesmo desfoque do claro: nada "fantasma" atrás */
+    backdrop-filter: blur(26px) saturate(150%);
     border-bottom: 1px solid var(--ed-linha-forte, rgba(94, 234, 212, 0.34));
 }
 body.theme-dark.ios-compacto .ios-barra { box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.7); }

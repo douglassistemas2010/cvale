@@ -9,6 +9,23 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Cards por frente com contexto (mini tendência, situação, alertas) (15/12/2026)
+
+- Os 4 cards fixos do `index.html` (C4C/ESG/MKT/SAP, cores antigas, sem Dev Interno/Outro) viraram `#cardsTipoGrid`
+  vazio, montado por `cards-frente.js` (`CockpitApp.prototype.renderizarCardsFrente`, chamado em `atualizarDashboard` no
+  lugar dos ids `totalIncidentes/prog*/perc*`, que deixaram de existir). Um card por frente com demandas, na cor de
+  `corDaFrente`, ordem C4C, SAP, ESG, Dev Interno, MKT, Outro; uma linha só em 1366px (6 × ~200px). Estilo em
+  `cards-frente.css` (forma igual nos dois temas).
+- Conteúdo: total + % do total; **mini tendência de 8 semanas** (em aberto no fim de cada semana, SVG que se desenha, ponto
+  final pulsando); variação na semana (▲ âmbar = em aberto cresceu, ▼ verde = caiu); barra em aberto/em teste/concluídas
+  + legenda; alertas (atrasadas, críticas/alta) ou "sem alertas"; fio de luz no topo que varre no hover.
+- **Cuidado com dado ausente**: 32 das 40 concluídas não têm Data Conclusão nem mudança de status no histórico;
+  `metricasDemanda` usa "hoje" nesse caso → elas pareciam abertas em todas as semanas e geravam quedas falsas (▼12/▼20).
+  Agora ficam FORA da série (`conclusaoConhecida`), seguem no total/barra, e a dica do gráfico diz quantas ficaram de fora.
+  Sugestão pendente: gravar Data Conclusão automaticamente ao mudar para "Concluído".
+- Barra do tema escuro ganhou o mesmo desfoque do claro (texto do conteúdo aparecia "fantasma" atrás dela).
+- Validado com dados reais nos dois temas (soma dos cards = 83 = total; sem sobreposição de rótulo e linha).
+
 ## Temas com a mesma forma: só as cores mudam (15/12/2026)
 
 - Pedido do usuário: "o que muda é o tema apenas, não dados e tamanho". `ios-claro.css` foi reorganizado em

@@ -27,7 +27,8 @@
     <link rel="stylesheet" href="notas.css">
     <link rel="stylesheet" href="timeline-moderna.css?v=20261127b">
     <link rel="stylesheet" href="refino-ui.css?v=20261215c">
-    <link rel="stylesheet" href="ios-claro.css?v=20261215c">
+    <link rel="stylesheet" href="ios-claro.css?v=20261215d">
+    <link rel="stylesheet" href="cards-frente.css?v=20261215b">
     <!-- Modo escuro "painel de palco" (só body.theme-dark; não altera o claro) — por último -->
     <link rel="stylesheet" href="tema-escuro.css?v=20261215c">
     <!-- Tema claro desde o primeiro desenho (o app.js reaplica as variáveis completas) -->
@@ -98,77 +99,10 @@
                         <!-- Cards de status serão gerados dinamicamente -->
                     </div>
 
-                    <!-- POR TIPO - Cards com Logo Central -->
+                    <!-- POR FRENTE - cards com tendência, situação e alertas -->
                     <h3 style="margin-top: 2rem; margin-bottom: 1rem; font-size: 1rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">Distribuição por Tipo</h3>
-                    <div class="tipo-cards-grid" id="cardsTipoGrid">
-                        <!-- C4C -->
-                        <div class="tipo-card" style="--card-color: var(--frente-c4c-branco);">
-                            <div class="tipo-card-logo">
-                                <span class="frente-badge frente-badge-lg" style="--fc: var(--frente-c4c-branco);">C4C</span>
-                            </div>
-                            <div class="tipo-card-stats">
-                                <div class="tipo-card-value" id="totalIncidentes">0</div>
-                                <div class="tipo-card-label">demandas</div>
-                            </div>
-                            <div class="tipo-card-progress">
-                                <div class="tipo-progress-bar">
-                                    <div class="tipo-progress-fill" id="progIncidentes" style="width: 0%;"></div>
-                                </div>
-                                <span class="tipo-percent" id="percIncidentes">0%</span>
-                            </div>
-                        </div>
-
-                        <!-- ESG -->
-                        <div class="tipo-card" style="--card-color: #16a34a;">
-                            <div class="tipo-card-logo">
-                                <span class="frente-badge frente-badge-lg" style="--fc: #16a34a;">ESG</span>
-                            </div>
-                            <div class="tipo-card-stats">
-                                <div class="tipo-card-value" id="totalMelhorias" style="color: #16a34a;">0</div>
-                                <div class="tipo-card-label">demandas</div>
-                            </div>
-                            <div class="tipo-card-progress">
-                                <div class="tipo-progress-bar">
-                                    <div class="tipo-progress-fill" id="progMelhorias" style="width: 0%; background: #16a34a;"></div>
-                                </div>
-                                <span class="tipo-percent" id="percMelhorias" style="color: #16a34a;">0%</span>
-                            </div>
-                        </div>
-
-                        <!-- MKT -->
-                        <div class="tipo-card" style="--card-color: #7a1fff;">
-                            <div class="tipo-card-logo">
-                                <span class="frente-badge frente-badge-lg" style="--fc: #7a1fff;">MKT</span>
-                            </div>
-                            <div class="tipo-card-stats">
-                                <div class="tipo-card-value" id="totalProjetos" style="color: #7a1fff;">0</div>
-                                <div class="tipo-card-label">demandas</div>
-                            </div>
-                            <div class="tipo-card-progress">
-                                <div class="tipo-progress-bar">
-                                    <div class="tipo-progress-fill" id="progProjetos" style="width: 0%; background: #7a1fff;"></div>
-                                </div>
-                                <span class="tipo-percent" id="percProjetos" style="color: #7a1fff;">0%</span>
-                            </div>
-                        </div>
-
-                        <!-- SAP -->
-                        <div class="tipo-card" style="--card-color: #00b3ff;">
-                            <div class="tipo-card-logo">
-                                <span class="frente-badge frente-badge-lg" style="--fc: #00b3ff;">SAP</span>
-                            </div>
-                            <div class="tipo-card-stats">
-                                <div class="tipo-card-value" id="totalSuportes" style="color: #00b3ff;">0</div>
-                                <div class="tipo-card-label">demandas</div>
-                            </div>
-                            <div class="tipo-card-progress">
-                                <div class="tipo-progress-bar">
-                                    <div class="tipo-progress-fill" id="progSuportes" style="width: 0%; background: #00b3ff;"></div>
-                                </div>
-                                <span class="tipo-percent" id="percSuportes" style="color: #00b3ff;">0%</span>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Cards por frente: montados por cards-frente.js a partir dos dados -->
+                    <div class="tipo-cards-grid" id="cardsTipoGrid"></div>
 
                     <!-- GRÁFICOS -->
                     <h3 style="margin-top: 2rem; margin-bottom: 1rem; font-size: 1rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">Análises Visuais</h3>
@@ -533,6 +467,7 @@
 
     <script src="notas.js?v=20261127"></script>
     <script src="app.js?v=20261215c"></script>
+    <script src="cards-frente.js?v=20261215b"></script>
     <script src="relatorio-html.js?v=20261215b"></script>
     <script src="planner.js?v=20261127"></script>
     <script src="graficos.js?v=20261215c"></script>

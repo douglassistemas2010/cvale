@@ -1,0 +1,198 @@
+/* =========================================================================
+   cards-frente.css — cards "Distribuição por frente" (montados por cards-frente.js)
+
+   Forma igual nos dois temas (regra do projeto: o tema muda só as cores). O fundo/vidro
+   do card continua vindo de vidro-ios.css (claro) e tema-escuro.css (escuro); aqui fica
+   o miolo: número, mini tendência de 8 semanas, barra de situação, legenda e alertas.
+   ========================================================================= */
+
+/* Uma linha com todas as frentes quando couber (6 frentes em 1366px); quebra em telas menores */
+#cardsTipoGrid.fc-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: clamp(0.6rem, 1vw, 1rem);
+}
+
+#cardsTipoGrid .tipo-card.fc-card {
+    align-items: stretch;
+    text-align: left;
+    gap: 0.55rem;
+    padding: 1rem 1.1rem 0.95rem;
+    animation: fcEntra 0.6s var(--ios-ease, ease) backwards;
+    animation-delay: calc(var(--d, 0) * 70ms);
+}
+@keyframes fcEntra {
+    from { opacity: 0; transform: translateY(10px); }
+}
+
+/* Fio de luz no topo, na cor da frente, que "varre" ao passar o mouse */
+#cardsTipoGrid .fc-card > .fc-fio {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--card-color) 30%, var(--card-color) 70%, transparent);
+    opacity: 0.85;
+}
+#cardsTipoGrid .fc-card > .fc-fio::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+    width: 30%;
+    transform: translateX(-120%);
+    filter: blur(1px);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    #cardsTipoGrid .fc-card:hover > .fc-fio::after { animation: fcVarre 0.9s ease-out; }
+}
+@keyframes fcVarre {
+    to { transform: translateX(420%); }
+}
+
+.fc-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.fc-share {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Número + mini tendência lado a lado */
+.fc-meio {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.6rem;
+}
+.fc-num { display: flex; flex-direction: column; gap: 0.15rem; flex: none; }
+#cardsTipoGrid .fc-num .tipo-card-value {
+    font-size: clamp(1.9rem, 2.5vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--card-color);
+}
+#cardsTipoGrid .fc-num .tipo-card-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+}
+#cardsTipoGrid .fc-num .tipo-card-label svg { width: 0.85rem; height: 0.85rem; }
+
+.fc-spark-caixa {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 62%;
+    height: 42px;
+}
+.fc-spark { width: 100%; height: 100%; overflow: visible; display: block; }
+.fc-spark .fc-grade { stroke: currentColor; stroke-width: 0.4; opacity: 0.12; vector-effect: non-scaling-stroke; }
+.fc-spark .fc-linha {
+    fill: none;
+    stroke: var(--sc);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 0;
+    filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--sc) 45%, transparent));
+    animation: fcDesenha 1.3s var(--ios-ease, ease) backwards;
+    animation-delay: calc(var(--d, 0) * 70ms + 0.15s);
+}
+.fc-spark .fc-area { animation: fcSurge 1.3s ease backwards; animation-delay: calc(var(--d, 0) * 70ms + 0.4s); }
+.fc-spark .fc-ponto { fill: var(--sc); }
+.fc-spark .fc-ponto-halo {
+    fill: var(--sc);
+    opacity: 0.35;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fcPulso 2.2s ease-out infinite;
+}
+@keyframes fcDesenha { from { stroke-dashoffset: 100; } }
+@keyframes fcSurge { from { opacity: 0; } }
+@keyframes fcPulso {
+    0% { transform: scale(0.6); opacity: 0.5; }
+    100% { transform: scale(2.6); opacity: 0; }
+}
+.fc-spark-rot {
+    position: absolute;
+    right: 0;
+    top: -0.85rem;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-tertiary);
+    opacity: 0.8;
+}
+
+/* Variação na semana: crescer o "em aberto" é alerta (âmbar); cair é bom (verde) */
+.fc-tend { font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fc-tend.sobe { color: #d97706; }
+.fc-tend.desce { color: #16a34a; }
+.fc-tend.igual { color: var(--text-tertiary); font-weight: 600; }
+
+/* Barra segmentada: em aberto / em teste / concluídas */
+.fc-seg {
+    display: flex;
+    gap: 2px;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(127, 127, 127, 0.14);
+}
+.fc-seg i {
+    display: block;
+    height: 100%;
+    background: var(--c);
+    transform-origin: left;
+    animation: fcCresce 1s var(--ios-ease, ease) backwards;
+    animation-delay: calc(var(--d, 0) * 70ms + 0.25s);
+}
+@keyframes fcCresce { from { transform: scaleX(0); } }
+
+.fc-leg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.65rem;
+    font-size: 0.68rem;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+}
+.fc-leg span { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.fc-leg i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
+.fc-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fc-chip {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 13%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent);
+    white-space: nowrap;
+}
+
+.fc-vazio { color: var(--text-tertiary); font-size: 0.9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    #cardsTipoGrid .tipo-card.fc-card,
+    .fc-spark .fc-linha,
+    .fc-spark .fc-area,
+    .fc-spark .fc-ponto-halo,
+    .fc-seg i { animation: none; }
+}

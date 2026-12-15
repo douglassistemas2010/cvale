@@ -2949,33 +2949,9 @@
                 
                 const total = this.demandas.length;
 
-                // Por origem (frente)
-                const c4c = this.demandas.filter(d => d.origem === 'C4C').length;
-                const esg = this.demandas.filter(d => d.origem === 'ESG').length;
-                const mkt = this.demandas.filter(d => d.origem === 'MKT').length;
-                const sd = this.demandas.filter(d => d.origem === 'SD' || d.origem === 'SAP').length;
-                const devInterno = this.demandas.filter(d => d.origem === 'Dev Interno').length;
-
-                document.getElementById('totalIncidentes').textContent = c4c;
-                document.getElementById('totalMelhorias').textContent = esg;
-                document.getElementById('totalProjetos').textContent = mkt;
-                document.getElementById('totalSuportes').textContent = sd;
-
-                // Percentuais
-                const percC4C = total > 0 ? Math.round(c4c / total * 100) : 0;
-                const percESG = total > 0 ? Math.round(esg / total * 100) : 0;
-                const percMKT = total > 0 ? Math.round(mkt / total * 100) : 0;
-                const percSD = total > 0 ? Math.round(sd / total * 100) : 0;
-
-                document.getElementById('progIncidentes').style.width = percC4C + '%';
-                document.getElementById('progMelhorias').style.width = percESG + '%';
-                document.getElementById('progProjetos').style.width = percMKT + '%';
-                document.getElementById('progSuportes').style.width = percSD + '%';
-
-                document.getElementById('percIncidentes').textContent = `${percC4C}%`;
-                document.getElementById('percMelhorias').textContent = `${percESG}%`;
-                document.getElementById('percProjetos').textContent = `${percMKT}%`;
-                document.getElementById('percSuportes').textContent = `${percSD}%`;
+                // Cards por frente (C4C, SAP, ESG...): montados a partir dos dados, com tendência de
+                // 8 semanas, situação e alertas — ver cards-frente.js
+                if (typeof this.renderizarCardsFrente === 'function') this.renderizarCardsFrente();
 
                 // Criticidade (apenas demandas ativas - não concluídas/pausadas)
                 const ativas = this.demandas.filter(d => !['Concluído', 'Pausado'].includes(d.status));
