@@ -9,6 +9,13 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Novo status "Ajuste Backlog" (15/12/2026)
+
+- Incluído em `STATUS` (`app.js`), cor índigo `#6366f1`, ícone `list-restart` (cards) e 📋 (Excel), filtro de status e
+  select do formulário (`index.html`). Conta no grupo "em andamento" da Reunião Semanal (`STATUS_GRUPO_ANDAMENTO`).
+- Planner: sem mapeamento próprio, cai na coluna "A fazer" (padrão de `bucketDoStatus`). Relatório HTML e gráficos
+  herdam `STATUS`/`CORES_STATUS` automaticamente.
+
 ## Dados divergentes entre rede C.Vale e casa — sincronização com pendências (07/12/2026)
 
 - **Incidente**: em 07/12 o app mostrou 93 demandas (68 ativas) contra 82 (45 ativas) de 04/12. Na rede da

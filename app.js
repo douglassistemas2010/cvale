@@ -67,11 +67,12 @@
 
         // Estados possíveis
         const TIPOS = ['Incidente', 'Melhoria', 'Projeto', 'Suporte', 'Reunião', 'Análise', 'Integração', 'Outro', 'CSS', 'Ticket'];
-        const STATUS = ['Aguardando CSS', 'Aguardando Retorno TI', 'Concluído', 'Em Análise Inicial', 'Em Andamento', 'Em Orçamentação', 'Em Testes Integrados', 'Enviar a Produção', 'Pausado', 'Pendente', 'Realizar Deploy', 'Testes Com Erros'];
+        const STATUS = ['Aguardando CSS', 'Aguardando Retorno TI', 'Ajuste Backlog', 'Concluído', 'Em Análise Inicial', 'Em Andamento', 'Em Orçamentação', 'Em Testes Integrados', 'Enviar a Produção', 'Pausado', 'Pendente', 'Realizar Deploy', 'Testes Com Erros'];
         const PRIORIDADES = ['Crítica', 'Alta', 'Média', 'Baixa'];
         const CORES_STATUS = {
             'Aguardando CSS': '#f59e0b',        // 🟠 Laranja
             'Aguardando Retorno TI': '#ea580c', // 🟠 Laranja escuro
+            'Ajuste Backlog': '#6366f1',        // 🟣 Índigo — refino/repriorização do backlog
             'Concluído': '#16a34a',             // 🟢 Verde
             'Em Análise Inicial': '#06b6d4',   // 🔵 Ciano
             'Em Andamento': '#3b82f6',          // 🔵 Azul
@@ -170,7 +171,7 @@
         // ====== REUNIÃO SEMANAL — agrupamento de status e período ======
         // Os 11 status reais das demandas não mapeiam 1:1 com "em andamento"/"em teste"
         // da aba Reunião Semanal — agrupados aqui numa fonte única (combinado com o usuário).
-        const STATUS_GRUPO_ANDAMENTO = ['Pendente', 'Em Análise Inicial', 'Em Orçamentação', 'Em Andamento', 'Aguardando CSS', 'Aguardando Retorno TI', 'Pausado'];
+        const STATUS_GRUPO_ANDAMENTO = ['Pendente', 'Ajuste Backlog', 'Em Análise Inicial', 'Em Orçamentação', 'Em Andamento', 'Aguardando CSS', 'Aguardando Retorno TI', 'Pausado'];
         const STATUS_GRUPO_TESTE = ['Em Testes Integrados', 'Testes Com Erros', 'Enviar a Produção', 'Realizar Deploy'];
 
         // Segunda-feira 00:00 da semana de calendário (seg-dom) que contém `data`
@@ -1451,7 +1452,7 @@
                 }
 
                 const ICONE_STATUS = {
-                    'Aguardando CSS': '⏳', 'Aguardando Retorno TI': '📨', 'Concluído': '✅',
+                    'Aguardando CSS': '⏳', 'Aguardando Retorno TI': '📨', 'Ajuste Backlog': '📋', 'Concluído': '✅',
                     'Em Análise Inicial': '🔍', 'Em Andamento': '🔧', 'Em Orçamentação': '💰',
                     'Em Testes Integrados': '🧪', 'Enviar a Produção': '🚀', 'Pausado': '⏸️',
                     'Pendente': '🕒', 'Realizar Deploy': '⚙️', 'Testes Com Erros': '❌'
@@ -2816,6 +2817,7 @@
                 const iconesPorStatus = {
                     'Aguardando CSS': 'users',
                     'Aguardando Retorno TI': 'clock',
+                    'Ajuste Backlog': 'list-restart',
                     'Concluído': 'check-circle',
                     'Em Análise Inicial': 'search',
                     'Em Andamento': 'play-circle',
