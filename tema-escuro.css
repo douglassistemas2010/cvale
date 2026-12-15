@@ -8,6 +8,9 @@
      4. pêssego só no número principal (ponto focal), números grandes e tabulares;
      5. rótulos pequenos em caixa alta e espaçados.
    REGRA: tudo aqui vive sob body.theme-dark — o tema claro não é tocado.
+   REGRA 2 (pedido do usuário, 15/12/2026): o tema muda SÓ as cores. Nada de tamanho de
+   fonte, caixa alta, espaçamento, raio de canto ou dimensão diferente do claro — forma e
+   estrutura (barra, abas, botões) ficam em ios-claro.css e valem nos dois temas.
    Carregado por ÚLTIMO (depois de ios-claro.css): vence os blocos escuros
    antigos de style.css / ui-moderno.css / vidro-ios.css / refino-ui.css por ordem,
    sem apagá-los (reverter = remover o <link> deste arquivo).
@@ -130,10 +133,6 @@ body.theme-dark .tabs {
 
 body.theme-dark .tabs .tab {
     color: var(--ed-texto-3);
-    text-transform: uppercase;
-    font-size: 0.78rem;
-    letter-spacing: 0.09em;
-    border-radius: 8px !important;
 }
 
 body.theme-dark .tabs .tab:hover { color: var(--ed-texto); background: rgba(255, 255, 255, 0.04); }
@@ -149,7 +148,6 @@ body.theme-dark .tabs .tab.active:hover { background-image: linear-gradient(#0b1
 
 /* O indicador deslizante (refino-ui.js) vira um sublinhado turquesa */
 body.theme-dark .tab-slider {
-    border-radius: 8px;
     background: rgba(45, 212, 191, 0.07);
     box-shadow: inset 0 -2px 0 var(--ed-turquesa);
 }
@@ -168,14 +166,9 @@ body.theme-dark .tab-content h2::before { color: var(--ed-turquesa); }
 /* Títulos de seção ("Volume operacional", "Distribuição por tipo"): caixa alta turquesa */
 body.theme-dark .tab-content h3 {
     color: var(--ed-turquesa-suave) !important; /* o HTML traz cor inline */
-    font-size: 0.8rem !important;
-    letter-spacing: 0.16em !important;
-    font-weight: 800;
 }
 
 body.theme-dark .tab-content h3::before {
-    width: 18px;
-    height: 2px;
     background: var(--ed-turquesa);
 }
 
@@ -183,9 +176,8 @@ body.theme-dark .tab-content h3::before {
 body.theme-dark .ui-hero {
     background-color: var(--ed-superficie);
     background-image: radial-gradient(520px 240px at 88% 0%, rgba(45, 212, 191, 0.10), transparent 70%);
-    border: 1px solid var(--ed-linha);
-    border-radius: 18px;
-    box-shadow: none;
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--ed-linha); /* contorno sem somar tamanho (igual ao claro) */
 }
 
 body.theme-dark .ui-hero::before,
@@ -196,7 +188,6 @@ body.theme-dark .ui-hero p { color: var(--ed-texto-2); }
 body.theme-dark #tab-dashboard .ui-hero-kpi {
     background: rgba(255, 255, 255, 0.025);
     border: 1px solid var(--ed-linha);
-    border-radius: 12px;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
@@ -205,16 +196,13 @@ body.theme-dark #tab-dashboard .ui-hero-kpi {
 body.theme-dark #tab-dashboard .ui-hero-kpi::before,
 body.theme-dark #tab-dashboard .ui-hero-kpi::after { display: none; }
 
-body.theme-dark .ui-hero-kpi b { font-size: 1.7rem; color: var(--ed-texto); }
+body.theme-dark .ui-hero-kpi b { color: var(--ed-texto); }
 body.theme-dark .ui-hero-kpi:first-child b { color: var(--ed-pessego); }
 body.theme-dark .ui-hero-kpi.alerta b { color: var(--ed-coral); }
 body.theme-dark .ui-hero-kpi.ok b { color: var(--ed-turquesa-suave); }
 
 body.theme-dark .ui-hero-kpi span {
     color: var(--ed-texto-3);
-    text-transform: uppercase;
-    font-size: 0.66rem;
-    letter-spacing: 0.12em;
 }
 
 body.theme-dark .ui-hero-kpi span svg { color: var(--ed-turquesa); }
@@ -227,7 +215,6 @@ body.theme-dark .card,
 body.theme-dark .stat-small {
     background: var(--ed-superficie);
     border: 1px solid var(--ed-linha);
-    border-radius: 16px;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
@@ -258,9 +245,6 @@ body.theme-dark #tab-dashboard .stat-small::after { display: none; }
 
 body.theme-dark .card-title {
     color: var(--ed-texto-2);
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 /* Ícone de traço turquesa, como os círculos do telão */
@@ -284,8 +268,6 @@ body.theme-dark #cardsStatusGrid .card:first-child .card-subtitle { color: var(-
 
 body.theme-dark .progress-bar { background: rgba(255, 255, 255, 0.06); }
 
-body.theme-dark .tipo-card-label,
-body.theme-dark .card-subtitle { letter-spacing: 0.02em; }
 
 /* ---------- Superfícies das demais abas (tabela, filtros, kanban, timeline, reunião, insights) ---------- */
 body.theme-dark .table-container,
@@ -306,13 +288,10 @@ body.theme-dark .chart-container {
     box-shadow: none;
 }
 
-body.theme-dark .filters-bar { border-radius: 16px; }
 
 /* ---------- Tabela ---------- */
 body.theme-dark .table th {
     color: var(--ed-turquesa-suave);
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
 }
 
 body.theme-dark .table tbody tr.group-item:hover td,
@@ -322,7 +301,6 @@ body.theme-dark .table tbody tr:not(.group-header):hover td { border-top-color: 
 body.theme-dark .table tbody tr.group-header td {
     --frente-cor: var(--ed-turquesa);
     background: rgba(255, 255, 255, 0.03);
-    border-radius: 10px;
     box-shadow: inset 3px 0 0 var(--frente-cor);
 }
 

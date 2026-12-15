@@ -1,10 +1,10 @@
 // =====================================================================
-// ios-claro.js — estrutura e comportamento do acabamento estilo iOS no tema claro
-// (visual em ios-claro.css). Carregado DEPOIS de refino-ui.js (que cria o .tab-slider).
+// ios-claro.js — estrutura e comportamento estilo iOS (visual em ios-claro.css).
+// Carregado DEPOIS de refino-ui.js (que cria o .tab-slider). A estrutura e o comportamento
+// valem nos DOIS temas (o tema muda só as cores); a luz do cursor é só do tema claro.
 //
-//  - agrupa cabeçalho + aviso de sincronização + abas em .ios-barra (barra de vidro
-//    flutuante) e os botões de aba em .ios-seg (segmented control). No tema escuro
-//    esses dois wrappers são "display: contents" e não alteram nada;
+//  - agrupa cabeçalho + aviso de sincronização + abas em .ios-barra (barra flutuante)
+//    e os botões de aba em .ios-seg (segmented control);
 //  - mede a altura da barra aberta em --ios-topo (espaço reservado no topo da área rolável);
 //  - liga a classe body.ios-compacto ao rolar (barra encolhe);
 //  - passa a posição do cursor para --mx/--my nos cartões (luz que acompanha o mouse).
@@ -49,7 +49,7 @@
     // alturas intermediárias são menores e não podem mexer no espaço reservado (o conteúdo tremeria).
     let alturaAberta = 0;
     function medir(reiniciar) {
-        if (!claro() || body.classList.contains('ios-compacto')) return;
+        if (body.classList.contains('ios-compacto')) return;
         const h = Math.ceil(barra.getBoundingClientRect().height);
         if (h > 0 && (reiniciar === true ? h !== alturaAberta : h > alturaAberta)) {
             alturaAberta = h;
@@ -70,7 +70,7 @@
     function atualizarCompacto() {
         const atual = body.classList.contains('ios-compacto');
         const y = area.scrollTop;
-        const deve = claro() && (atual ? y > 16 : y > 48);
+        const deve = atual ? y > 16 : y > 48;
         if (deve !== atual) body.classList.toggle('ios-compacto', deve);
     }
     area.addEventListener('scroll', atualizarCompacto, { passive: true });
@@ -80,7 +80,6 @@
     new MutationObserver(() => {
         if (claro() === temaAtual) return;
         temaAtual = claro();
-        if (!temaAtual) body.classList.remove('ios-compacto');
         requestAnimationFrame(() => {
             medir(true);
             atualizarCompacto();

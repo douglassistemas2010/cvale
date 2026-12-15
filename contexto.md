@@ -9,6 +9,19 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Temas com a mesma forma: só as cores mudam (15/12/2026)
+
+- Pedido do usuário: "o que muda é o tema apenas, não dados e tamanho". `ios-claro.css` foi reorganizado em
+  A) FORMA sem prefixo de tema (barra flutuante que encolhe, `--ios-topo`, cabeçalho, botões/seletor/abas em pílula, logo
+  40px, toast em pílula no topo, menus em mola, "afundar" ao clicar), B) COR do claro e C) COR do escuro (paleta "painel de
+  palco" de `tema-escuro.css`: barra marinho com fio turquesa, cápsula e pastilha turquesa). `ios-claro.js` mede/compacta
+  nos dois temas (luz do cursor continua só no claro).
+- `tema-escuro.css` (sessão concorrente): removidos caixa alta/fonte/espaçamento das abas, títulos h3, KPIs do hero,
+  `card-title`, `th`; raios próprios (hero, KPIs, cards, filtros, grupo da tabela); borda de 1px do hero virou contorno
+  interno. Ganhou "REGRA 2" no cabeçalho do arquivo. **Ao mexer no escuro: só cor.**
+- Verificado no navegador medindo 19 elementos nos dois temas (largura, altura, fonte, raio, caixa, espaçamento): 18
+  idênticos; só a largura do logo difere (imagens diferentes, mesma altura 40px).
+
 ## App de desktop no Windows + gráficos com fonte menor e cores vibrantes (15/12/2026)
 
 - **App instalável**: `manifest.webmanifest` (nome "Minhas Atividades — GECLI Funcional", `display: standalone`, cor
