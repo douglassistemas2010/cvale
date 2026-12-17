@@ -9,6 +9,18 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Sincronização entre navegador e app do Windows (17/12/2026)
+
+- **Causa**: navegador e atalho (`--app`, mesmo perfil `Default`) compartilham o localStorage, mas cada janela mantinha as
+  demandas em memória; uma janela desatualizada regravava por cima da outra e o aviso "alterações não enviadas" só sumia
+  ao recarregar. Além disso, alteração feita sem sessão de login (token expirado em 16/12 12:21, edição às 14:48) ficava
+  pendente sem ação óbvia para enviar.
+- **Correção** (`app.js`, `supabase-config.js`): `vigiarOutrasJanelas()` — evento `storage` recarrega demandas e aviso na
+  outra janela (adiado enquanto o modal de demanda está aberto ou salvando); `CockpitAuth` dispara `cockpit-auth` ao
+  logar/deslogar (inclusive login feito noutra janela) e o app envia a pendência na hora; o aviso ganhou o botão
+  "Entrar e enviar" (`entrarEEnviar()`) quando falta sessão.
+- Não validado em navegador real com duas janelas e login real (exige senha).
+
 ## Lista de Demandas repaginada — 2ª rodada (15/12/2026)
 
 - **Barra de tempo do prazo** (item 3): linha fina sob a etiqueta do prazo com a parte do intervalo abertura → vencimento

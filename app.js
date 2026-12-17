@@ -661,6 +661,7 @@
                     this.carregarDadosLocais();
 
                     this.vincularEventos();
+                    this.vigiarOutrasJanelas();
 
                     this.renderizar();
 
@@ -937,6 +938,48 @@
                 setInterval(tentar, INTERVALO_REENVIO_MS);
             }
 
+            // Navegador e app do Windows (atalho) são janelas do mesmo perfil: compartilham o localStorage,
+            // mas cada uma guarda as demandas em memória. Sem isto, a janela desatualizada regravava por cima
+            // do que a outra salvou e o aviso de pendência só sumia ao recarregar. Aqui:
+            // - o evento `storage` (só dispara na OUTRA janela) recarrega as demandas e o aviso;
+            // - entrar no modo edição em qualquer janela envia a pendência na hora, em todas.
+            vigiarOutrasJanelas() {
+                if (this.vigiaJanelasInstalada) return;
+                this.vigiaJanelasInstalada = true;
+                let agendado = null;
+                const aplicar = () => {
+                    agendado = null;
+                    // Não troca os objetos em memória enquanto há edição em andamento nesta janela.
+                    const emEdicao = this.salvandoDemanda
+                        || document.getElementById('modalDemanda')?.classList.contains('active');
+                    if (emEdicao) {
+                        agendado = setTimeout(aplicar, 1500);
+                        return;
+                    }
+                    this.carregarDadosLocais();
+                    this.dadosAtualizadoEm = this.lerEstadoSync().base || this.dadosAtualizadoEm;
+                    this.renderizar();
+                    this.atualizarAvisoSync();
+                };
+                window.addEventListener('storage', (e) => {
+                    if (e.key === SYNC_STATE_KEY) this.atualizarAvisoSync();
+                    if (e.key === STORAGE_KEY && e.newValue && !agendado) agendado = setTimeout(aplicar, 400);
+                });
+                window.addEventListener('cockpit-auth', (e) => {
+                    this.atualizarAvisoSync();
+                    if (e.detail && e.detail.logado) this.tentarEnviarPendentes();
+                });
+            }
+
+            async entrarEEnviar() {
+                if (typeof CockpitAuth === 'undefined') return;
+                await CockpitAuth.entrar();
+                if (CockpitAuth.estaLogado()) {
+                    this.mostrarToast('🔓 Modo edição ativado');
+                    this.tentarEnviarPendentes();
+                }
+            }
+
             async tentarEnviarPendentes() {
                 if (this.sincronizandoDemandas) return;
                 if (!this.lerEstadoSync().pendente && !this.servidorOffline) return;
@@ -972,11 +1015,15 @@
                     el.innerHTML = '';
                     return;
                 }
-                const mostrarBotao = this.servidorOffline || this.podeGravar();
+                const precisaEntrar = !this.servidorOffline && !this.podeGravar();
+                const rotuloBotao = precisaEntrar ? 'Entrar e enviar' : 'Tentar agora';
                 el.innerHTML = `<i data-lucide="cloud-off" class="aviso-sync-icone" aria-hidden="true"></i>`
                     + `<span class="aviso-sync-texto">${escapeHtml(texto)}</span>`
-                    + (mostrarBotao ? '<button type="button" class="btn btn-secondary aviso-sync-btn">Tentar agora</button>' : '');
-                el.querySelector('.aviso-sync-btn')?.addEventListener('click', () => this.tentarEnviarPendentes());
+                    + `<button type="button" class="btn btn-secondary aviso-sync-btn">${rotuloBotao}</button>`;
+                el.querySelector('.aviso-sync-btn')?.addEventListener('click', () => {
+                    if (precisaEntrar) this.entrarEEnviar();
+                    else this.tentarEnviarPendentes();
+                });
                 if (typeof lucide !== 'undefined') lucide.createIcons();
             }
 

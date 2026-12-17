@@ -38,8 +38,13 @@ const CockpitAuth = {
         this.atualizarIndicador();
 
         supabaseClient.auth.onAuthStateChange((_evento, session) => {
+            const estavaLogado = this.estaLogado();
             this.usuario = session?.user || null;
             this.atualizarIndicador();
+            // Avisa o app (inclui login feito em outra janela do mesmo perfil, que chega pelo storage)
+            if (estavaLogado !== this.estaLogado()) {
+                window.dispatchEvent(new CustomEvent('cockpit-auth', { detail: { logado: this.estaLogado() } }));
+            }
         });
     },
 
