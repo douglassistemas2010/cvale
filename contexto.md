@@ -9,6 +9,43 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+**Os dois links usam o mesmo Supabase**: o espelho GHE (`cvale-org-cvale-c4c.pages.cvale.ghe.com`) só hospeda
+as páginas; o `supabase-config.js` publicado lá aponta para o mesmo banco. Conferido em 18/12/2026.
+
+## Revisão navegador × app do Windows: gravação com controle de versão (18/12/2026)
+
+- **Bug corrigido — janela desatualizada apagava o que foi salvo em outro lugar**: a gravação era um `upsert`
+  às cegas da lista inteira, e sem pendência a janela nunca voltava a ler o servidor. O evento `storage`
+  (17/12) só cobre janelas do mesmo navegador e do mesmo endereço; outra máquina, outro navegador ou o link do
+  GHE ficavam de fora. Agora `SupabaseRepo.salvar(…, base)` faz `update … eq('atualizado_em', base)`: se outro
+  lugar gravou antes, devolve `conflito`, guarda a cópia como pendente com a base antiga e cai no popup
+  "Duas versões diferentes" (que já existia). `verificarServidorAtualizado()` (ao focar a janela e a cada
+  2 min) lê só o `atualizado_em` e recarrega do servidor quando mudou. `emEdicao()` evita trocar os dados
+  durante edição ou gravação.
+- **Bug corrigido — fechar/recarregar no meio da gravação perdia a edição**: a pendência agora é marcada
+  **antes** do envio (`enviandoDesde` esconde a faixa por 30 s). Na reabertura, se o servidor já tem exatamente
+  essa cópia (`jsonCanonico`, que ignora a ordem das chaves do jsonb), só limpa a marca, sem popup.
+- **Login** em modal próprio (`#loginModal`, campo de senha mascarado e `autocomplete` para o gerenciador de
+  senhas), no lugar de `window.prompt`, que mostrava a senha em texto aberto. Ctrl+Alt+L com o modal aberto
+  não duplica eventos.
+- **Planner** e **Pontos da Reunião** passam a recarregar quando a outra janela grava (mesmo problema de 17/12, que
+  só tinha sido resolvido para as demandas).
+- `supabase-js` com versão fixa (`@2.120.1`, antes `@2` mudava sozinho). `graficos.css`/`notas.css` com `?v=`.
+  A recarga por versão nova não acontece com o popup de conflito aberto (`.confirm-modal.active`).
+- **Validado** no Chromium (Playwright) com o Supabase simulado (todo tráfego para `supabase.co`
+  interceptado, nada gravado no banco real): gravação normal com filtro de versão, recarga ao focar, conflito
+  com as duas escolhas, reabertura com envio já concluído, Planner/Pontos entre duas janelas, modal de login no
+  desktop e a 400 px. **Não validado**: login real (exige senha).
+- **Pendências de segurança (não aplicadas; o usuário recusou a migração no banco nesta sessão)**:
+  1. o cadastro público está **ligado** no Supabase Auth (`disable_signup=false`);
+  2. a política `cockpit_estado_write_autenticado` é `using (true)`, então qualquer conta criada grava e apaga
+     as demandas. Hoje só existe 1 usuário (o dono). Correção sugerida: desligar "Allow new users to sign up" e
+     restringir a política a `auth.uid()` do dono;
+  3. a tabela `planner_tarefas` **não existe** no banco (`planner.sql` nunca rodou): as tarefas do Planner
+     ficam só no navegador. Antes de criar, trocar o `using (true)` do `planner.sql` pelo dono.
+- Risco latente (não mexido): se o total cair abaixo de `MIN_DEMANDAS_SEGURO` (39), `salvarDados()` mistura o
+  backup e demandas excluídas voltam. Hoje são 86.
+
 ## Data de abertura na linha da demanda (18/12/2026)
 
 - Lista de Demandas: a data de abertura aparece miúda (`.num-abertura`, 0,68rem) na linha de referências sob o

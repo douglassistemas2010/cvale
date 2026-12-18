@@ -19,12 +19,12 @@
     <script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- ExcelJS: gera o .xlsx exportado com formatação (cores, ícones, bordas, filtros) -->
     <script async src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261215">
+    <link rel="stylesheet" href="style.css?v=20261218">
     <link rel="stylesheet" href="ui-moderno.css?v=20261127c">
     <link rel="stylesheet" href="planner.css?v=20261127b">
-    <link rel="stylesheet" href="graficos.css">
+    <link rel="stylesheet" href="graficos.css?v=20261218">
     <link rel="stylesheet" href="vidro-ios.css?v=20261127c">
-    <link rel="stylesheet" href="notas.css">
+    <link rel="stylesheet" href="notas.css?v=20261218">
     <link rel="stylesheet" href="timeline-moderna.css?v=20261127b">
     <link rel="stylesheet" href="refino-ui.css?v=20261215c">
     <link rel="stylesheet" href="ios-claro.css?v=20261215d">
@@ -447,19 +447,42 @@
         </div>
     </div>
 
+    <!-- Login do modo edição: campo de senha mascarado e preenchível pelo gerenciador de senhas
+         (antes era window.prompt, que mostrava a senha em texto aberto). Lógica em supabase-config.js. -->
+    <div class="confirm-modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitulo">
+        <form class="confirm-modal-content login-form" id="loginForm" autocomplete="on">
+            <div class="confirm-modal-icon" aria-hidden="true">🔐</div>
+            <div class="confirm-modal-title" id="loginTitulo">Entrar no modo edição</div>
+            <div class="form-group">
+                <label class="form-label" for="loginEmail">E-mail</label>
+                <input type="email" class="form-input" id="loginEmail" name="email" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="loginSenha">Senha</label>
+                <input type="password" class="form-input" id="loginSenha" name="password" autocomplete="current-password" required>
+            </div>
+            <div class="login-erro" id="loginErro" role="alert" hidden></div>
+            <div class="confirm-modal-actions">
+                <button type="button" class="btn btn-cancel" id="loginCancelar">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="loginEntrar">Entrar</button>
+            </div>
+        </form>
+    </div>
+
     <!-- LUCIDE ICONS LIBRARY - Load BEFORE main script -->
     <script src="lucide.min.js"></script>
 
     <!-- SUPABASE - banco de dados (substitui o antigo servidor Python + cockpit_dados.json) -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js?v=20261217"></script>
+    <!-- Versão fixa (antes "@2" mudava sozinha a cada lançamento da biblioteca) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
+    <script src="supabase-config.js?v=20261218"></script>
 
     <script src="notas.js?v=20261127"></script>
-    <script src="app.js?v=20261218g"></script>
+    <script src="app.js?v=20261218h"></script>
     <script src="cards-frente.js?v=20261215b"></script>
     <script src="relatorio-html.js?v=20261215b"></script>
     <script src="cobranca-email.js?v=20261218e"></script>
-    <script src="planner.js?v=20261127"></script>
+    <script src="planner.js?v=20261218"></script>
     <script src="graficos.js?v=20261215c"></script>
     <script src="refino-ui.js?v=20261127c"></script>
     <script src="ios-claro.js?v=20261215b"></script>
@@ -482,7 +505,7 @@
                     const novas = r.ok ? versoes(await r.text()).filter(v => !atual.has(v)) : [];
                     const chave = novas.sort().join('|');
                     // Uma recarga por versão: se mesmo assim não vier (cache intermediário), não entra em laço
-                    if (!novas.length || sessionStorage.getItem('versao_recarregada') === chave || document.querySelector('.modal.active')) return;
+                    if (!novas.length || sessionStorage.getItem('versao_recarregada') === chave || document.querySelector('.modal.active, .confirm-modal.active')) return;
                     sessionStorage.setItem('versao_recarregada', chave);
                     location.reload();
                 } catch (e) { /* sem rede: segue com a versão carregada */ }

@@ -248,6 +248,32 @@
                 falhouSync: false,
                 avisouFalha: false
             };
+            // Navegador e app do Windows compartilham o localStorage, mas cada janela guarda as tarefas
+            // em memória: sem isto, a janela aberta antes regravava a lista antiga por cima da outra.
+            if (!this.vigiaPlannerInstalada) {
+                this.vigiaPlannerInstalada = true;
+                window.addEventListener('storage', (e) => {
+                    if (e.key === LS_TAREFAS) this.recarregarTarefasDeOutraJanela();
+                });
+            }
+        },
+
+        // Aplica as tarefas gravadas por outra janela. Se o painel de detalhe estiver com o foco (edição
+        // em andamento), tenta de novo em instantes para não trocar a tarefa debaixo do cursor.
+        recarregarTarefasDeOutraJanela() {
+            const p = this.planner;
+            if (!p) return;
+            const drawer = document.getElementById('plDrawer');
+            if (p.selecionado && drawer && drawer.contains(document.activeElement)) {
+                clearTimeout(this.plannerRecargaAgendada);
+                this.plannerRecargaAgendada = setTimeout(() => this.recarregarTarefasDeOutraJanela(), 1500);
+                return;
+            }
+            const salvo = lerJSON(LS_TAREFAS, null);
+            if (!salvo || !Array.isArray(salvo.tarefas)) return;
+            p.tarefas = salvo.tarefas.map(normalizarTarefa);
+            p.atualizadoEm = salvo.atualizadoEm || '';
+            if (document.querySelector('.tab.active')?.dataset.tab === 'planner') this.renderizarPlannerBoard();
         },
 
         salvarPrefsPlanner() {

@@ -310,6 +310,14 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
+        // JSON com as chaves dos objetos em ordem alfabética: o jsonb do Postgres reordena as chaves,
+        // então comparar o JSON comum da cópia local com o do servidor daria "diferente" à toa.
+        function jsonCanonico(valor) {
+            return JSON.stringify(valor, (_chave, v) => (v && typeof v === 'object' && !Array.isArray(v))
+                ? Object.keys(v).sort().reduce((ordenado, k) => { ordenado[k] = v[k]; return ordenado; }, {})
+                : v);
+        }
+
         // Fallback local esvaziado de propósito: os dados reais moram no Supabase
         // (cvale.cockpit_estado) e não devem ficar embutidos neste repositório público.
         const SEED_DEMANDAS = [];
@@ -600,22 +608,50 @@
                 return { demandas: data.dados, kanbanOrder: data.kanban_order, atualizadoEm: data.atualizado_em || null };
             },
 
-            // Grava o estado completo (upsert da linha única id=1). Nunca lança —
+            // Só o atualizado_em da linha (consulta leve): usado para saber se outra janela, máquina ou
+            // endereço (GitHub Pages pessoal x GHE) gravou depois que esta janela leu os dados.
+            async buscarVersao() {
+                if (!supabaseClient) throw new Error('Biblioteca do Supabase não carregou');
+                const { data, error } = await supabaseClient
+                    .from('cockpit_estado')
+                    .select('atualizado_em')
+                    .eq('id', 1)
+                    .maybeSingle();
+                if (error) throw error;
+                return data ? data.atualizado_em : null;
+            },
+
+            // Grava o estado completo da linha única id=1. Nunca lança —
             // escrita sem login falha por RLS e isso é esperado (modo leitura),
             // então devolve { ok, motivo } para quem chama decidir se avisa o usuário.
-            async salvar(demandas, kanbanOrder) {
+            // Controle otimista (18/12/2026): com `base` (atualizado_em que esta janela leu), só grava se o
+            // servidor ainda estiver nessa versão. Se outro lugar gravou antes, devolve motivo 'conflito'
+            // em vez de sobrescrever às cegas (antes a última janela a salvar apagava o que a outra salvou).
+            // Sem base (servidor nunca lido neste navegador), faz upsert como antes.
+            async salvar(demandas, kanbanOrder, base) {
                 if (!supabaseClient) return { ok: false, motivo: 'sem_cliente' };
                 try {
                     const atualizadoEm = new Date().toISOString();
-                    const { error } = await supabaseClient
-                        .from('cockpit_estado')
-                        .upsert({
-                            id: 1,
-                            dados: demandas,
-                            kanban_order: kanbanOrder || null,
-                            atualizado_em: atualizadoEm
-                        });
-                    if (error) throw error;
+                    const registro = {
+                        dados: demandas,
+                        kanban_order: kanbanOrder || null,
+                        atualizado_em: atualizadoEm
+                    };
+                    if (base) {
+                        const { data, error } = await supabaseClient
+                            .from('cockpit_estado')
+                            .update(registro)
+                            .eq('id', 1)
+                            .eq('atualizado_em', base)
+                            .select('id');
+                        if (error) throw error;
+                        if (!data || data.length === 0) return { ok: false, motivo: 'conflito' };
+                    } else {
+                        const { error } = await supabaseClient
+                            .from('cockpit_estado')
+                            .upsert({ id: 1, ...registro });
+                        if (error) throw error;
+                    }
                     return { ok: true, atualizadoEm };
                 } catch (err) {
                     console.warn('⚠️ Supabase indisponível ou sem permissão de escrita (faça login):', err.message || err);
@@ -659,6 +695,9 @@
                     // é atualizada quando chegarem (antes a tela esperava a rede inteira).
                     this.carregarTema();
                     this.carregarDadosLocais();
+                    // Versão do servidor que corresponde à cópia local (última sincronização): base do
+                    // controle otimista caso algo seja salvo antes de o servidor responder.
+                    this.dadosAtualizadoEm = this.lerEstadoSync().base || null;
 
                     this.vincularEventos();
                     this.vigiarOutrasJanelas();
@@ -867,19 +906,27 @@
 
                 let manterLocal = false;
                 let houveConflito = false;
+                let jaEnviado = false;
                 if (temPendencia) {
                     const servidorIntacto = !!sync.base && Date.parse(sync.base) === Date.parse(resultado.atualizadoEm);
-                    houveConflito = !servidorIntacto;
-                    manterLocal = servidorIntacto || await this.perguntarConflito(demandasLocal, demandasServidor, sync, resultado.atualizadoEm);
+                    // A pendência é marcada antes do envio: se a janela fechou com o envio já concluído,
+                    // o servidor tem exatamente esta cópia — não é conflito, só falta limpar a marca.
+                    jaEnviado = !servidorIntacto && jsonCanonico(demandasLocal) === jsonCanonico(demandasServidor);
+                    if (!jaEnviado) {
+                        houveConflito = !servidorIntacto;
+                        manterLocal = servidorIntacto || await this.perguntarConflito(demandasLocal, demandasServidor, sync, resultado.atualizadoEm);
+                    }
                 }
 
                 if (manterLocal) {
                     if (houveConflito) this.criarBackup('versao_servidor_descartada', demandasServidor);
                     this.demandas = this.mesclarFontes(demandasLocal, demandasLocal, demandasSeed);
+                    // Intacto ou escolhido pelo usuário: esta cópia substitui a versão atual do servidor.
+                    this.dadosAtualizadoEm = resultado.atualizadoEm;
                     this.renderizar();
                     if (this.podeGravar()) await this.salvarDados();
                 } else {
-                    if (temPendencia) this.criarBackup('versao_local_descartada', demandasLocal);
+                    if (temPendencia && !jaEnviado) this.criarBackup('versao_local_descartada', demandasLocal);
                     this.dadosAtualizadoEm = resultado.atualizadoEm;
                     this.demandas = this.mesclarFontes(demandasServidor, [], demandasSeed);
                     this.recuperarReferenciasDoLocal(this.demandas, demandasLocal);
@@ -927,10 +974,14 @@
             }
 
             // Reenvia sozinho quando a conexão volta: evento online, ao voltar para a aba e a cada 2 min.
+            // Sem pendência, nos mesmos momentos confere se o servidor foi alterado em outro lugar.
             vigiarPendencias() {
                 if (this.vigiaPendenciasInstalada) return;
                 this.vigiaPendenciasInstalada = true;
-                const tentar = () => this.tentarEnviarPendentes();
+                const tentar = () => {
+                    if (this.lerEstadoSync().pendente || this.servidorOffline) this.tentarEnviarPendentes();
+                    else this.verificarServidorAtualizado();
+                };
                 window.addEventListener('online', tentar);
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'visible') tentar();
@@ -950,9 +1001,7 @@
                 const aplicar = () => {
                     agendado = null;
                     // Não troca os objetos em memória enquanto há edição em andamento nesta janela.
-                    const emEdicao = this.salvandoDemanda
-                        || document.getElementById('modalDemanda')?.classList.contains('active');
-                    if (emEdicao) {
+                    if (this.emEdicao()) {
                         agendado = setTimeout(aplicar, 1500);
                         return;
                     }
@@ -964,11 +1013,47 @@
                 window.addEventListener('storage', (e) => {
                     if (e.key === SYNC_STATE_KEY) this.atualizarAvisoSync();
                     if (e.key === STORAGE_KEY && e.newValue && !agendado) agendado = setTimeout(aplicar, 400);
+                    // Pontos da Reunião (só neste navegador): sem isto, a janela que abriu antes regravava a
+                    // lista antiga por cima dos pontos anotados na outra.
+                    if (e.key === 'cockpit_pontos_reuniao') {
+                        try { this.pontosReuniao = JSON.parse(e.newValue || '[]'); } catch (_) { this.pontosReuniao = []; }
+                        if (document.querySelector('.tab.active')?.dataset.tab === 'reuniao') this.renderizarReuniaoSemanal();
+                    }
                 });
                 window.addEventListener('cockpit-auth', (e) => {
                     this.atualizarAvisoSync();
                     if (e.detail && e.detail.logado) this.tentarEnviarPendentes();
                 });
+            }
+
+            // Há edição ou gravação em andamento nesta janela: não trocar os objetos em memória agora.
+            emEdicao() {
+                return !!(this.salvandoDemanda
+                    || this.gravandoServidor
+                    || document.getElementById('modalDemanda')?.classList.contains('active')
+                    || document.querySelector('.confirm-modal.active'));
+            }
+
+            // Sem pendência: confere (consulta leve) se outra janela, máquina ou endereço gravou no servidor
+            // depois desta leitura e, se gravou, recarrega do servidor. Antes a janela do app ficava o dia todo
+            // com a versão da abertura e a próxima gravação dela apagava o que tinha sido salvo em outro lugar.
+            async verificarServidorAtualizado() {
+                if (this.sincronizandoDemandas || document.visibilityState !== 'visible' || this.emEdicao()) return;
+                this.sincronizandoDemandas = true;
+                try {
+                    const versao = await SupabaseRepo.buscarVersao();
+                    const mesmaVersao = versao && this.dadosAtualizadoEm
+                        && Date.parse(versao) === Date.parse(this.dadosAtualizadoEm);
+                    if (!versao || mesmaVersao || this.emEdicao() || this.lerEstadoSync().pendente) return;
+                    const [retornoBusca] = await Promise.allSettled([SupabaseRepo.buscar()]);
+                    if (this.emEdicao()) return;
+                    await this.aplicarRetornoServidor(retornoBusca);
+                } catch (err) {
+                    // Sem rede: segue com a versão em memória; o reenvio/aviso trata a falha de conexão.
+                    console.warn('⚠️ Não foi possível conferir a versão do servidor:', err.message || err);
+                } finally {
+                    this.sincronizandoDemandas = false;
+                }
             }
 
             async entrarEEnviar() {
@@ -981,8 +1066,12 @@
             }
 
             async tentarEnviarPendentes() {
-                if (this.sincronizandoDemandas) return;
-                if (!this.lerEstadoSync().pendente && !this.servidorOffline) return;
+                if (this.sincronizandoDemandas || this.gravandoServidor) return;
+                const sync = this.lerEstadoSync();
+                if (!sync.pendente && !this.servidorOffline) return;
+                // Gravação em andamento (nesta ou noutra janela do mesmo navegador): espera ela terminar,
+                // senão a pendência marcada antes do envio pareceria conflito.
+                if (sync.enviandoDesde && (Date.now() - Date.parse(sync.enviandoDesde)) < 30000) return;
                 this.sincronizandoDemandas = true;
                 try {
                     const [retornoBusca] = await Promise.allSettled([SupabaseRepo.buscar()]);
@@ -999,8 +1088,13 @@
                 if (!el) return;
                 const sync = this.lerEstadoSync();
                 const desde = this.formatarDataHoraSync(sync.alteradoEm);
+                // Envio em andamento (marca gravada antes da rede): não mostra a faixa por 30 s, para ela não
+                // piscar a cada gravação; se a janela fechou no meio do envio, a faixa volta depois disso.
+                const enviando = !!sync.enviandoDesde && (Date.now() - Date.parse(sync.enviandoDesde)) < 30000;
                 let texto = '';
-                if (this.servidorOffline) {
+                if (enviando && !this.servidorOffline) {
+                    texto = '';
+                } else if (this.servidorOffline) {
                     texto = 'Sem conexão com o servidor nesta rede: mostrando a cópia salva neste navegador.';
                     texto += sync.pendente
                         ? ` Há alterações guardadas só aqui (desde ${desde}); elas serão enviadas quando a conexão voltar.`
@@ -1294,16 +1388,36 @@
                 // Backup no localStorage (principal) — antes da rede, para não depender dela.
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(this.demandas));
 
-                const resultado = await SupabaseRepo.salvar(this.demandas, this.kanbanOrderSalva);
+                // Pendência marcada ANTES do envio (18/12/2026): se a janela fechar ou recarregar no meio
+                // da gravação, a próxima abertura sabe que esta cópia talvez não chegou ao servidor (antes
+                // a marca só era gravada depois da falha e a edição se perdia). `enviandoDesde` só
+                // esconde a faixa de aviso durante o envio normal.
+                const estadoAnterior = this.lerEstadoSync();
+                const alteradoEm = estadoAnterior.pendente ? estadoAnterior.alteradoEm : new Date().toISOString();
+                this.gravarEstadoSync({ pendente: true, alteradoEm, enviandoDesde: new Date().toISOString() });
+
+                this.gravandoServidor = true;
+                let resultado;
+                try {
+                    resultado = await SupabaseRepo.salvar(this.demandas, this.kanbanOrderSalva, this.dadosAtualizadoEm);
+                } finally {
+                    this.gravandoServidor = false;
+                }
                 if (resultado.ok) {
                     this.dadosAtualizadoEm = resultado.atualizadoEm;
                     this.servidorOffline = false;
-                    this.gravarEstadoSync({ pendente: false, base: resultado.atualizadoEm, alteradoEm: null });
+                    this.gravarEstadoSync({ pendente: false, base: resultado.atualizadoEm, alteradoEm: null, enviandoDesde: null });
+                } else if (resultado.motivo === 'conflito') {
+                    // Outro lugar gravou depois que esta janela leu. Guarda esta cópia como pendente com a
+                    // base ANTIGA (a desta janela), para o fluxo de sincronização detectar o conflito e
+                    // perguntar qual versão manter — nada é sobrescrito sem escolha.
+                    this.gravarEstadoSync({ pendente: true, base: this.dadosAtualizadoEm, alteradoEm, enviandoDesde: null });
+                    this.mostrarToast('⚠️ As demandas foram alteradas em outro lugar depois que esta janela abriu', 'warning');
+                    setTimeout(() => this.tentarEnviarPendentes(), 0);
                 } else {
                     // Marca a pendência: na próxima conexão esta cópia é enviada (ou vira conflito, se o
                     // servidor também mudou) em vez de ser sobrescrita pela versão antiga do servidor.
-                    const estadoAnterior = this.lerEstadoSync();
-                    this.gravarEstadoSync({ pendente: true, alteradoEm: estadoAnterior.pendente ? estadoAnterior.alteradoEm : new Date().toISOString() });
+                    this.gravarEstadoSync({ pendente: true, alteradoEm, enviandoDesde: null });
                     if (!this.podeGravar()) {
                         this.mostrarToast('📖 Somente leitura: entre no modo edição para salvar no servidor', 'warning');
                     } else if (!estadoAnterior.pendente) {

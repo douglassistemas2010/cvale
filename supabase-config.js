@@ -52,22 +52,82 @@ const CockpitAuth = {
         return !!this.usuario;
     },
 
-    async entrar() {
+    // Abre o modal de login (#loginModal no index.html) e resolve quando ele fecha — logado ou não.
+    // Antes usava window.prompt, que mostrava a senha em texto aberto e não deixava o gerenciador de
+    // senhas do Edge preencher. O erro aparece dentro do modal, sem fechar, para tentar de novo.
+    entrar() {
         if (!supabaseClient) {
-            alert('Configure o Supabase em supabase-config.js antes de entrar.');
-            return;
+            alert('Sem conexão com o servidor: a biblioteca do Supabase não carregou nesta rede.');
+            return Promise.resolve();
         }
-        const email = window.prompt('E-mail de acesso (modo edição):');
-        if (!email) return;
-        const senha = window.prompt('Senha:');
-        if (!senha) return;
+        const modal = document.getElementById('loginModal');
+        const form = document.getElementById('loginForm');
+        const campoEmail = document.getElementById('loginEmail');
+        const campoSenha = document.getElementById('loginSenha');
+        const erro = document.getElementById('loginErro');
+        const botao = document.getElementById('loginEntrar');
+        const cancelar = document.getElementById('loginCancelar');
+        if (!modal || !form) return Promise.resolve();
+        // Já aberto (ex.: Ctrl+Alt+L de novo): devolve o mesmo login, sem registrar eventos em dobro.
+        if (this.loginAberto) return this.loginAberto;
 
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password: senha });
-        if (error) {
-            alert('Não foi possível entrar: ' + error.message);
-            return;
-        }
-        this.atualizarIndicador();
+        this.loginAberto = new Promise((resolve) => {
+            erro.hidden = true;
+            erro.textContent = '';
+            campoSenha.value = '';
+            modal.classList.add('active');
+            // Foco depois que o modal fica visível (durante a transição de entrada o campo não aceita foco)
+            setTimeout(() => (campoEmail.value ? campoSenha : campoEmail).focus(), 80);
+
+            const fechar = () => {
+                modal.classList.remove('active');
+                limpar();
+                this.loginAberto = null;
+                resolve();
+            };
+            const mostrarErro = (texto) => {
+                erro.textContent = texto;
+                erro.hidden = false;
+                campoSenha.select();
+            };
+            const aoEnviar = async (e) => {
+                e.preventDefault();
+                botao.disabled = true;
+                botao.textContent = 'Entrando…';
+                try {
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({
+                        email: campoEmail.value.trim(),
+                        password: campoSenha.value
+                    });
+                    if (error) {
+                        mostrarErro('Não foi possível entrar: ' + error.message);
+                        return;
+                    }
+                    this.usuario = data?.user || this.usuario;
+                    campoSenha.value = '';
+                    this.atualizarIndicador();
+                    fechar();
+                } catch (err) {
+                    mostrarErro('Sem resposta do servidor. Verifique a conexão e tente de novo.');
+                } finally {
+                    botao.disabled = false;
+                    botao.textContent = 'Entrar';
+                }
+            };
+            const aoTeclar = (e) => { if (e.key === 'Escape') fechar(); };
+            const aoClicarFundo = (e) => { if (e.target === modal) fechar(); };
+            const limpar = () => {
+                form.removeEventListener('submit', aoEnviar);
+                cancelar.removeEventListener('click', fechar);
+                document.removeEventListener('keydown', aoTeclar);
+                modal.removeEventListener('click', aoClicarFundo);
+            };
+            form.addEventListener('submit', aoEnviar);
+            cancelar.addEventListener('click', fechar);
+            document.addEventListener('keydown', aoTeclar);
+            modal.addEventListener('click', aoClicarFundo);
+        });
+        return this.loginAberto;
     },
 
     async sair() {
