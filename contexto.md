@@ -9,6 +9,13 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Data de abertura na linha da demanda (18/12/2026)
+
+- Lista de Demandas: a data de abertura aparece miúda (`.num-abertura`, 0,68rem) na linha de referências sob o
+  número da demanda (`.num-refs`, junto de Ticket/CSS). Sem coluna nova; não aumenta a linha, pois a célula do Prazo
+  já tem 3 linhas. Tooltip mostra a data completa; o ano só aparece quando difere do atual. `app.js` + `lista-demandas.css`.
+  **Não validado visualmente** (só `node --check`).
+
 ## Acompanhamento de demandas vencidas por e-mail — correção definitiva (18/12/2026, 4ª rodada)
 
 - **Causa raiz (medida, não suposta)**, na estação do usuário (sem Outlook clássico; `mailto:` aberto pelo **novo Outlook**

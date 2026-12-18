@@ -169,6 +169,14 @@
     background: var(--c);
 }
 
+/* Data de abertura: texto miúdo sob o número da demanda (não cria coluna nem aumenta a linha) */
+.num-refs .num-abertura {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+}
+
 /* ---------- Demanda parada (em aberto e sem movimento há 14+ dias) ---------- */
 .dm-parada {
     --c: #b45309;
