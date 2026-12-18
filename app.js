@@ -206,11 +206,11 @@
         }
         function templatePrazoDemanda(d) {
             const hoje = dataLocalISO();
-            const abertaHa = diasEntreISO(d.dataAbertura, hoje);
-            const txtAberta = abertaHa === null ? ''
-                : abertaHa <= 0 ? 'aberta hoje'
-                : abertaHa === 1 ? 'aberta ontem'
-                : `aberta há ${abertaHa} dias`;
+            // Data de abertura por extenso no formato "aberto em DD/MM/AAAA" (pedido do usuário em 18/12/2026).
+            const dtAbertura = dataISOLocal(d.dataAbertura);
+            const txtAberta = dtAbertura
+                ? `aberto em ${String(dtAbertura.getDate()).padStart(2, '0')}/${String(dtAbertura.getMonth() + 1).padStart(2, '0')}/${dtAbertura.getFullYear()}`
+                : '';
             const venceEm = diasEntreISO(hoje, d.vencimento);
 
             let situacao, rotulo;
