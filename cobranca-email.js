@@ -74,6 +74,13 @@
     }
     const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
+    // Contexto só quando acrescenta algo além do título (muitas descrições repetem o título)
+    function temContexto(d) {
+        const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9à-ú]+/g, ' ').trim();
+        const dsc = norm(d.descricao), ttl = norm(d.titulo);
+        return !!dsc && !(dsc.includes(ttl) && dsc.length <= ttl.length + 20) && !ttl.includes(dsc);
+    }
+
     function resumir(texto, max) {
         const t = String(texto || '').replace(/\s+/g, ' ').trim();
         return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
@@ -117,10 +124,7 @@
                 ? `<br><span style="color:#6b7280;font-size:12px;">Ticket ${url ? `<a href="${esc(url)}" style="color:${AZUL};">${esc(d.numeroTicket)}</a>` : esc(d.numeroTicket)}</span>`
                 : '';
             // Contexto só quando acrescenta algo além do título (muitas descrições repetem o título)
-            const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9à-ú]+/g, ' ').trim();
-            const dsc = norm(d.descricao), ttl = norm(d.titulo);
-            const repete = !dsc || (dsc.includes(ttl) && dsc.length <= ttl.length + 20) || ttl.includes(dsc);
-            const descricao = opcoes.descricao && !repete
+            const descricao = opcoes.descricao && temContexto(d)
                 ? `<br><span style="color:#4b5563;font-size:12px;"><i>Contexto:</i> ${esc(resumir(d.descricao, 260))}</span>` : '';
             const nota = opcoes.ultima ? ultimaInteracao(d) : null;
             const interacao = nota
@@ -239,25 +243,29 @@ ${paragrafosHtml(opcoes.final)}
     // a lista é cortada com aviso do que ficou de fora.
     const LIMITE_URL = 1900;
 
-    function linhaTexto({ d, atraso, frente }) {
-        return `- ${d.numero} - ${d.titulo} (${frente}, ${d.status || 'sem status'}) - venceu em ${fmtData(d.vencimento)}, ${plural(atraso, 'dia', 'dias')} de atraso`;
+    function linhaTexto({ d, atraso, frente }, comContexto) {
+        const contexto = comContexto && temContexto(d) ? `\n  Contexto: ${resumir(d.descricao, 90)}` : '';
+        return `- ${d.numero} - ${d.titulo} (${frente}, ${d.status || 'sem status'}) - venceu em ${fmtData(d.vencimento)}, ${plural(atraso, 'dia', 'dias')} de atraso${contexto}`;
     }
 
     function montarMailto(para, itens, opcoes) {
         const assunto = assuntoDe(itens, opcoes.frente);
-        const corpo = (n) => {
+        const corpo = (n, comContexto) => {
             const resto = itens.length - n;
             return [
                 String(opcoes.inicial || '').trim(), '',
-                itens.slice(0, n).map(linhaTexto).join('\n'),
+                itens.slice(0, n).map(i => linhaTexto(i, comContexto)).join('\n'),
                 resto > 0 ? `\n(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} aqui por limite de tamanho)` : '',
                 '', String(opcoes.final || '').trim()
             ].join('\n').replace(/\n/g, '\r\n');
         };
-        const url = (n) => `mailto:${para.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n))}`;
+        const url = (n, c) => `mailto:${para.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n, c))}`;
+        // Prefere incluir o contexto; se não couber tudo, tira o contexto antes de cortar demandas
+        const comContexto = opcoes.descricao !== false;
+        if (comContexto && url(itens.length, true).length <= LIMITE_URL) return { url: url(itens.length, true), incluidos: itens.length, total: itens.length };
         let n = itens.length;
-        while (n > 1 && url(n).length > LIMITE_URL) n--;
-        return { url: url(n), incluidos: n, total: itens.length };
+        while (n > 1 && url(n, false).length > LIMITE_URL) n--;
+        return { url: url(n, false), incluidos: n, total: itens.length };
     }
 
     function abrirNoOutlook(url) {
@@ -465,19 +473,17 @@ ${paragrafosHtml(opcoes.final)}
         await abrirRascunho(validos, itens, opcoesEmail(), html, texto);
     }
 
-    // Outlook com destinatários e assunto + tabela formatada na área de transferência (colar com Ctrl+V no corpo).
-    // `mailto:` não aceita tabela; se a cópia falhar, cai no corpo em texto simples.
+    // Outlook com o corpo JÁ preenchido (texto simples, via mailto). Em paralelo copia a tabela formatada:
+    // para trocar o texto pela tabela, selecione o corpo (Ctrl+A) e cole (Ctrl+V).
     async function abrirRascunho(para, itens, opcoes, html, texto) {
         const copiou = await copiarFormatado(html, texto); // antes de abrir o Outlook (depois a página perde o foco)
-        if (copiou) {
-            const lista = para.map(encodeURIComponent).join(',');
-            abrirNoOutlook(`mailto:${lista}?subject=${encodeURIComponent(assuntoDe(itens, opcoes.frente))}`);
-            toast(`Outlook aberto. Clique no corpo do e-mail e cole a tabela com Ctrl+V.${para.length ? '' : ' Defina os destinatários em "Opções da cobrança".'}`, 'info');
-            return;
-        }
         const r = montarMailto(para, itens, opcoes);
         abrirNoOutlook(r.url);
-        toast(r.incluidos < r.total ? `Rascunho aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho; sem tabela).` : 'Rascunho aberto em texto simples (não foi possível copiar a tabela).', 'warning');
+        const cortou = r.incluidos < r.total;
+        const partes = [cortou ? `Outlook aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).` : 'Outlook aberto com o e-mail preenchido.'];
+        if (copiou) partes.push(cortou ? 'A tabela completa foi copiada: Ctrl+A no corpo e Ctrl+V.' : 'Quer a tabela colorida? Ctrl+A no corpo e Ctrl+V.');
+        if (!para.length) partes.push('Defina os destinatários em "Opções da cobrança".');
+        toast(partes.join(' '), cortou ? 'warning' : 'info');
     }
 
     // Clique direto em "Cobrar": abre o Outlook com tudo preenchido (todas as vencidas, destinatários salvos).

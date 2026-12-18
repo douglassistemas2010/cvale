@@ -11,10 +11,12 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
 
 ## Cobrança por e-mail das demandas vencidas (18/12/2026)
 
-- Botão **Cobrar** no cabeçalho (`#btnCobrarEmail`): copia a **tabela formatada** (HTML) para a área de transferência e
-  **abre o Outlook** (`mailto:`) já com destinatários e assunto; o usuário clica no corpo e cola com **Ctrl+V** (`mailto:` não
-  aceita tabela). Destinatários e mensagens ficam salvos em "Opções da cobrança" (`#btnCobrarOpcoes`, abre o modal). Se a
-  cópia falhar, cai em corpo texto simples (URL ≤ 1900 caracteres, lista cortada com aviso). Sem assinatura no texto
+- Botão **Cobrar** no cabeçalho (`#btnCobrarEmail`): **abre o Outlook (`mailto:`) já com destinatários, assunto e corpo
+  preenchidos** (texto simples, uma linha por demanda + "Contexto:" quando cabe; `mailto:` não aceita tabela) e, em
+  paralelo, copia a **tabela formatada** (HTML) para a área de transferência: para trocar o texto pela tabela, Ctrl+A no
+  corpo e Ctrl+V. (1ª tentativa, só com a tabela copiada e corpo vazio, foi rejeitada: "não carregou os dados no e-mail".)
+  URL ≤ 1900 caracteres: tira o contexto antes de cortar demandas; se cortar, avisa e a tabela completa fica copiada.
+  Destinatários e mensagens ficam salvos em "Opções da cobrança" (`#btnCobrarOpcoes`, abre o modal). Sem assinatura no texto
   (o Outlook já anexa a padrão do usuário) e a mensagem final só fala em "concluída" (sem "cancelada"). A tabela tem
   colunas Nº | Demanda (título, ticket, contexto = descrição quando difere do título) | Frente | Prioridade | Status |
   Vencimento | Atraso, com linhas alternadas. O modal (`cobranca-email.js` + `cobranca-email.css`, carregados
