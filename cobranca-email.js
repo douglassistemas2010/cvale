@@ -1,7 +1,7 @@
 // ============================================
-// COBRANÇA POR E-MAIL — demandas com prazo vencido
+// ACOMPANHAMENTO DE DEMANDAS VENCIDAS POR E-MAIL (Outlook)
 // ============================================
-// Botão "Cobrar" no cabeçalho abre um modal que monta UM e-mail formatado com todas as demandas
+// Botão "Acompanhar" no cabeçalho abre o Outlook com UM e-mail (assunto + corpo) de todas as demandas
 // vencidas (as mesmas que o app chama de "atrasadas": `obterStatusSLA() === 'vencido'`, ou seja,
 // em aberto, não pausadas e com vencimento anterior a hoje).
 //  - Quem recebe: o usuário digita os e-mails (não existe e-mail no cadastro da demanda). O último
@@ -18,10 +18,10 @@
     const DIAS_ATRASO_CRITICO = 7;
     const REGEX_EMAIL = /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/;
 
-    const MSG_INICIAL = 'Olá, tudo bem?\n\nAs demandas abaixo estão com o prazo vencido. Pode me atualizar, por favor?';
-    const MSG_FINAL = 'Poderiam me retornar com a situação atual e uma nova previsão de entrega para cada item? Se alguma já foi concluída, me avisem para eu atualizar o controle.\n\nObrigado!';
-    // Texto padrão anterior (já gravado no navegador de quem usou a 1ª versão): migra para o novo.
-    const MSG_FINAL_ANTIGA = 'Poderiam me retornar com a situação atual e uma nova previsão de entrega para cada item? Se alguma já foi concluída ou precisa ser cancelada, me avisem para eu atualizar o controle.\n\nObrigado!';
+    const MSG_INICIAL = 'Prezados,\n\nEspero que estejam bem.';
+    const MSG_FINAL = 'Solicitamos, por gentileza, a atualização do andamento de cada demanda e a nova previsão de regularização. Caso alguma já tenha sido concluída, pedimos que nos informem para atualizarmos o acompanhamento.\n\nAgradecemos a colaboração e permanecemos à disposição.\n\nEquipe GECLI';
+    // Versão dos textos padrão: textos gravados por versões anteriores são trocados uma vez pelos novos.
+    const VERSAO_TEXTOS = 2;
 
     const esc = (valor) => String(valor === null || valor === undefined ? '' : valor)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -36,16 +36,18 @@
     function lerPrefs() {
         try {
             const p = JSON.parse(localStorage.getItem(CHAVE) || '{}') || {};
+            const textosAtuais = p.versaoTextos === VERSAO_TEXTOS;
             return {
+                versaoTextos: VERSAO_TEXTOS,
                 para: p.para && typeof p.para === 'object' ? p.para : {},
-                inicial: typeof p.inicial === 'string' ? p.inicial : MSG_INICIAL,
-                final: typeof p.final === 'string' && p.final !== MSG_FINAL_ANTIGA ? p.final : MSG_FINAL,
+                inicial: textosAtuais && typeof p.inicial === 'string' ? p.inicial : MSG_INICIAL,
+                final: textosAtuais && typeof p.final === 'string' ? p.final : MSG_FINAL,
                 descricao: p.descricao !== false,
                 ultima: p.ultima === true,
                 web: p.web !== false
             };
         } catch (e) {
-            return { para: {}, inicial: MSG_INICIAL, final: MSG_FINAL, descricao: true, ultima: false, web: true };
+            return { versaoTextos: VERSAO_TEXTOS, para: {}, inicial: MSG_INICIAL, final: MSG_FINAL, descricao: true, ultima: false, web: true };
         }
     }
     function gravarPrefs(parcial) {
@@ -99,8 +101,13 @@
     }
 
     // ---------- montagem do e-mail ----------
-    function assuntoDe() {
-        return 'Demandas Vencidas - GECLI';
+    function assuntoDe(quantidade) {
+        return `GECLI | Acompanhamento de Demandas Vencidas - ${quantidade} ${quantidade === 1 ? 'Pendência' : 'Pendências'}`;
+    }
+
+    // Parágrafo de contexto gerado a partir dos dados (quantidade real e data da posição)
+    function contextoDe(quantidade) {
+        return `O GECLI realiza o acompanhamento periódico das demandas em andamento e identificou ${plural(quantidade, 'demanda', 'demandas')} com prazo vencido, conforme posição de ${fmtData(dataLocalISO())}. Seguem abaixo a identificação, a descrição, o prazo previsto e a situação de cada uma:`;
     }
 
     function paragrafosHtml(texto) {
@@ -112,7 +119,7 @@
         const hoje = fmtData(dataLocalISO());
         const maior = itens.reduce((m, i) => Math.max(m, i.atraso), 0);
         const criticas = itens.filter(i => i.atraso > DIAS_ATRASO_CRITICO).length;
-        const assunto = assuntoDe(itens, opcoes.frente);
+        const assunto = assuntoDe(itens.length);
 
         const TD = 'padding:9px 10px;border:1px solid #e5e7eb;vertical-align:top;font-size:13px;color:#1f2937;';
         const TH = `padding:9px 10px;background:${AZUL};color:#ffffff;font-size:12px;font-weight:600;text-align:left;`;
@@ -145,9 +152,10 @@
 
         const html = `<div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1f2937;">
 ${paragrafosHtml(opcoes.inicial)}
+${paragrafosHtml(contextoDe(itens.length))}
 <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:4px 0 14px 0;"><tr>
 <td bgcolor="#fef2f2" style="background:#fef2f2;border-left:4px solid #dc2626;padding:9px 12px;font-size:13px;color:#7f1d1d;">
-<b>${plural(itens.length, 'demanda vencida', 'demandas vencidas')}</b> · maior atraso: <b>${plural(maior, 'dia', 'dias')}</b>${criticas ? ` · <b>${criticas}</b> com mais de ${DIAS_ATRASO_CRITICO} dias` : ''} · posição de ${hoje}
+<b>${plural(itens.length, 'pendência', 'pendências')}</b> · maior atraso: <b>${plural(maior, 'dia', 'dias')}</b>${criticas ? ` · <b>${criticas}</b> com mais de ${DIAS_ATRASO_CRITICO} dias` : ''} · posição de ${hoje}
 </td></tr></table>
 <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;border:1px solid #e5e7eb;">
 <tr>
@@ -155,8 +163,8 @@ ${paragrafosHtml(opcoes.inicial)}
 <th bgcolor="${AZUL}" style="${TH}">Demanda</th>
 <th bgcolor="${AZUL}" style="${TH}">Frente</th>
 <th bgcolor="${AZUL}" style="${TH}">Prioridade</th>
-<th bgcolor="${AZUL}" style="${TH}">Status</th>
-<th bgcolor="${AZUL}" style="${TH}">Vencimento</th>
+<th bgcolor="${AZUL}" style="${TH}">Situação</th>
+<th bgcolor="${AZUL}" style="${TH}">Prazo previsto</th>
 <th bgcolor="${AZUL}" style="${TH}">Atraso</th>
 </tr>
 ${linhas}
@@ -165,13 +173,7 @@ ${linhas}
 ${paragrafosHtml(opcoes.final)}
 </div>`;
 
-        const texto = [
-            String(opcoes.inicial || '').trim(), '',
-            ...itens.map(({ d, atraso, frente }) => `- ${d.numero} — ${d.titulo} [${frente} | ${d.prioridade || '—'} | ${d.status || '—'}] venceu em ${fmtData(d.vencimento)} (${plural(atraso, 'dia', 'dias')} de atraso)`),
-            '', String(opcoes.final || '').trim()
-        ].join('\n');
-
-        return { assunto, html, texto };
+        return { assunto, html, texto: montarTexto(itens, opcoes) };
     }
 
     // ---------- saídas ----------
@@ -206,40 +208,57 @@ ${paragrafosHtml(opcoes.final)}
         }
     }
 
-    // Rascunho no Outlook com o corpo JÁ preenchido, em texto simples (sem tabela/cores). Dois caminhos:
-    //  - Outlook na web (link de compose): aceita corpo longo; é o que preenche no "novo Outlook", que IGNORA o corpo do mailto.
-    //  - mailto: (Outlook clássico): URL limitada (~2000 caracteres).
-    // Se não couber, tira o contexto e depois corta demandas, com aviso.
-    const LIMITE_URL = 1900;
-    const LIMITE_URL_WEB = 6000;
+    // Rascunho no Outlook com assunto e corpo JÁ preenchidos (texto simples; a tabela colorida vai para a área de
+    // transferência). Limites MEDIDOS em 18/12/2026 nesta estação (novo Outlook 1.2026.1207, Edge):
+    //  - Outlook na web (link de compose): corpo de 7 mil caracteres (URL de 14 mil) chegou inteiro, com acentos e quebras.
+    //  - mailto:: o novo Outlook aceita 20 mil, MAS o Edge/Chrome no Windows descarta em silêncio protocolo externo com
+    //    mais de 2048 caracteres. Por isso o mailto só é usado se couber; senão vai pelo Outlook na web, sem cortar nada.
+    const LIMITE_MAILTO = 2000;
+    const LIMITE_URL_WEB = 12000;
 
-    function linhaTexto({ d, atraso, frente }, comContexto) {
-        const contexto = comContexto && temContexto(d) ? `\n  Contexto: ${resumir(d.descricao, 90)}` : '';
-        return `- ${d.numero} - ${d.titulo} (${frente}, ${d.status || 'sem status'}) - venceu em ${fmtData(d.vencimento)}, ${plural(atraso, 'dia', 'dias')} de atraso${contexto}`;
+    function blocoTexto({ d, atraso, frente }, indice, opcoes, comDescricao) {
+        const linhas = [`${indice + 1}. Demanda ${d.numero} – ${d.titulo}`];
+        if (d.numeroTicket && d.numeroTicket !== d.numero) linhas.push(`   Ticket: ${d.numeroTicket}`);
+        if (comDescricao && temContexto(d)) linhas.push(`   Descrição: ${resumir(d.descricao, 260)}`);
+        linhas.push(`   Frente: ${frente} | Prioridade: ${d.prioridade || 'não informada'} | Situação: ${d.status || 'não informada'}`);
+        linhas.push(`   Prazo previsto: ${d.vencimento ? fmtData(d.vencimento) : 'não informado'} (vencido há ${plural(atraso, 'dia', 'dias')})`);
+        const nota = opcoes.ultima ? ultimaInteracao(d) : null;
+        if (nota) linhas.push(`   Última interação (${fmtData(nota.em)}): ${resumir(nota.texto, 200)}`);
+        return linhas.join('\n');
+    }
+
+    // Corpo em texto simples. `n` limita a quantidade de demandas (só em último caso, com aviso no próprio e-mail).
+    function montarTexto(itens, opcoes, n = itens.length, comDescricao = opcoes.descricao !== false) {
+        const resto = itens.length - n;
+        return [
+            String(opcoes.inicial || '').trim(),
+            contextoDe(itens.length),
+            itens.slice(0, n).map((item, i) => blocoTexto(item, i, opcoes, comDescricao)).join('\n\n'),
+            resto > 0 ? `(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} por limite de tamanho do e-mail)` : '',
+            String(opcoes.final || '').trim()
+        ].filter(Boolean).join('\n\n');
     }
 
     function montarMailto(para, itens, opcoes, web) {
-        const assunto = assuntoDe();
-        const quebra = web ? '\n' : '\r\n';
-        const corpo = (n, comContexto) => {
-            const resto = itens.length - n;
-            return [
-                String(opcoes.inicial || '').trim(), '',
-                itens.slice(0, n).map(i => linhaTexto(i, comContexto)).join('\n'),
-                resto > 0 ? `\n(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} aqui por limite de tamanho)` : '',
-                '', String(opcoes.final || '').trim()
-            ].join('\n').replace(/\n/g, quebra);
-        };
-        const lista = para.map(encodeURIComponent).join(',');
-        const prefixo = web ? `https://outlook.office.com/mail/deeplink/compose?to=${lista}&subject=` : `mailto:${lista}?subject=`;
-        const limite = web ? LIMITE_URL_WEB : LIMITE_URL;
-        const url = (n, c) => `${prefixo}${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n, c))}`;
-        // Prefere incluir o contexto; se não couber tudo, tira o contexto antes de cortar demandas
-        const comContexto = opcoes.descricao !== false;
-        if (comContexto && url(itens.length, true).length <= limite) return { url: url(itens.length, true), incluidos: itens.length, total: itens.length };
-        let n = itens.length;
-        while (n > 1 && url(n, false).length > limite) n--;
-        return { url: url(n, false), incluidos: n, total: itens.length };
+        const assunto = encodeURIComponent(assuntoDe(itens.length));
+        const lista = para.map(e => encodeURIComponent(e).replace(/%40/g, '@')).join(',');
+        const urlWeb = (texto) => `https://outlook.office.com/mail/deeplink/compose?to=${lista}&subject=${assunto}&body=${encodeURIComponent(texto)}`;
+        const urlMailto = (texto) => `mailto:${lista}?subject=${assunto}&body=${encodeURIComponent(texto.replace(/\n/g, '\r\n'))}`;
+        const total = itens.length;
+        const completo = montarTexto(itens, opcoes);
+
+        if (!web) {
+            const url = urlMailto(completo);
+            if (url.length <= LIMITE_MAILTO) return { url, web: false, trocou: false, incluidos: total, total };
+        }
+        // Outlook na web: preferência do usuário ou e-mail grande demais para o mailto
+        if (urlWeb(completo).length <= LIMITE_URL_WEB) return { url: urlWeb(completo), web: true, trocou: !web, incluidos: total, total };
+        // Muito grande até para o web: tira descrições antes de cortar demandas
+        const semDescricao = montarTexto(itens, opcoes, total, false);
+        if (urlWeb(semDescricao).length <= LIMITE_URL_WEB) return { url: urlWeb(semDescricao), web: true, trocou: !web, incluidos: total, total };
+        let n = total;
+        while (n > 1 && urlWeb(montarTexto(itens, opcoes, n, false)).length > LIMITE_URL_WEB) n--;
+        return { url: urlWeb(montarTexto(itens, opcoes, n, false)), web: true, trocou: !web, incluidos: n, total };
     }
 
     function abrirNoOutlook(url) {
@@ -265,7 +284,7 @@ ${paragrafosHtml(opcoes.final)}
         modal.innerHTML = `
 <div class="modal-content cob-content" role="dialog" aria-modal="true" aria-labelledby="cobTitulo">
     <div class="modal-header">
-        <h2 class="modal-title" id="cobTitulo">Cobrar demandas vencidas</h2>
+        <h2 class="modal-title" id="cobTitulo">Acompanhamento de demandas vencidas</h2>
         <div class="modal-header-actions"><button class="modal-close" id="cobFechar" aria-label="Fechar">&times;</button></div>
     </div>
     <div class="cob-grid">
@@ -294,7 +313,7 @@ ${paragrafosHtml(opcoes.final)}
             <div class="cob-opcoes">
                 <label class="cob-check"><input type="checkbox" id="cobDescricao"> Incluir descrição da demanda</label>
                 <label class="cob-check"><input type="checkbox" id="cobUltima"> Incluir última interação (nota)</label>
-                <label class="cob-check"><input type="checkbox" id="cobWeb"> Abrir no Outlook na web (use se o Outlook do Windows abrir com o corpo vazio)</label>
+                <label class="cob-check"><input type="checkbox" id="cobWeb"> Abrir no Outlook na web (desmarcado: Outlook do Windows; textos longos vão sempre pela web)</label>
             </div>
         </div>
         <div class="cob-col">
@@ -364,7 +383,7 @@ ${paragrafosHtml(opcoes.final)}
         dica.classList.toggle('cob-erro', invalidos.length > 0);
         dica.textContent = invalidos.length
             ? `E-mail inválido: ${invalidos.join(', ')}`
-            : (validos.length ? plural(validos.length, 'destinatário', 'destinatários') : 'Digite quem vai receber a cobrança.');
+            : (validos.length ? plural(validos.length, 'destinatário', 'destinatários') : 'Digite quem vai receber o e-mail.');
     }
 
     function itensDaFrente() {
@@ -445,10 +464,11 @@ ${paragrafosHtml(opcoes.final)}
         const r = montarMailto(para, itens, opcoes, web);
         abrirNoOutlook(r.url);
         const cortou = r.incluidos < r.total;
-        const onde = web ? 'Outlook na web' : 'Outlook';
-        const partes = [cortou ? `${onde} aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).` : `${onde} aberto com o e-mail preenchido.`];
+        const onde = r.web ? 'Outlook na web' : 'Outlook';
+        const partes = [cortou ? `${onde} aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).` : `${onde} aberto com assunto e corpo preenchidos (${plural(r.total, 'pendência', 'pendências')}).`];
+        if (r.trocou) partes.push('O texto passou do limite do link do Outlook do Windows, por isso foi aberto na web.');
         if (copiou) partes.push(cortou ? 'A tabela completa foi copiada: Ctrl+A no corpo e Ctrl+V.' : 'Quer a tabela colorida? Ctrl+A no corpo e Ctrl+V.');
-        if (!para.length) partes.push('Defina os destinatários em "Opções da cobrança".');
+        if (!para.length) partes.push('Defina os destinatários em "Opções do e-mail".');
         toast(partes.join(' '), cortou ? 'warning' : 'info');
     }
 

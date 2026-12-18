@@ -9,6 +9,32 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Acompanhamento de demandas vencidas por e-mail — correção definitiva (18/12/2026, 4ª rodada)
+
+- **Causa raiz (medida, não suposta)**, na estação do usuário (sem Outlook clássico; `mailto:` aberto pelo **novo Outlook**
+  `Microsoft.OutlookForWindows 1.2026.1207`; leitura do rascunho por UI Automation no campo "Corpo da mensagem"):
+  - O novo Outlook **preenche o corpo** do `mailto:` (testado até URL de 20 mil caracteres, com acentos e quebras). A
+    hipótese anterior ("novo Outlook ignora o corpo") estava **errada**.
+  - O link do Outlook na web (`/mail/deeplink/compose`) também preenche: URL de 14 mil caracteres chegou inteira.
+  - O Edge/Chrome no Windows **descarta em silêncio** `mailto:` acima de 2048 caracteres (limite do Chromium para
+    protocolo externo): com corpo maior, o Outlook abre sem nada.
+  - A janela do app (`--app`) fica aberta o dia todo e o GitHub Pages manda `max-age=600`: as correções publicadas não
+    chegavam e o usuário seguia com o JS antigo (o print anterior mostrava modal/assunto antigos; a 1ª versão abria só
+    com Para + assunto).
+- **Correção**: `montarMailto` usa `mailto:` só se a URL couber em 2000 caracteres; senão vai pelo Outlook na web
+  (limite 12 mil), sem cortar demandas (tira descrições e só depois corta, com aviso). Padrão: Outlook na web.
+  `index.html` ganhou checagem de versão: ao focar a janela (no máx. 1x/min, e a cada 10 min) busca o `index.html`
+  publicado com `no-store` e, se houver `arquivo?v=` novo não carregado, recarrega (nunca com modal aberto; 1 recarga
+  por versão, sem laço).
+- **Assunto**: `GECLI | Acompanhamento de Demandas Vencidas - X Pendências` (singular "1 Pendência"). Palavra "cobrança"
+  removida de assunto, botão ("Acompanhar vencidas"), modal ("Acompanhamento de demandas vencidas") e dicas.
+- **Corpo** (texto simples): "Prezados, / Espero que estejam bem." → contexto gerado com a quantidade real e a data da
+  posição → blocos numerados por demanda (nº, título, ticket, descrição quando acrescenta, frente, prioridade, situação,
+  prazo previsto e dias vencidos) → pedido de atualização do andamento e nova previsão de regularização → "Equipe GECLI".
+  A assinatura do próprio Outlook é acrescentada por ele depois. Textos padrão versionados (`versaoTextos: 2` no
+  `localStorage`): textos gravados pelas versões antigas são trocados uma vez pelos novos.
+- Histórico das rodadas anteriores abaixo (mantido).
+
 ## Cobrança por e-mail das demandas vencidas (18/12/2026)
 
 - Botão **Cobrar** no cabeçalho (`#btnCobrarEmail`): **abre o Outlook (`mailto:`) já com destinatários, assunto e corpo
