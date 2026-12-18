@@ -20,7 +20,9 @@
     const REGEX_EMAIL = /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/;
 
     const MSG_INICIAL = 'Olá, tudo bem?\n\nAs demandas abaixo estão com o prazo vencido. Pode me atualizar, por favor?';
-    const MSG_FINAL = 'Poderiam me retornar com a situação atual e uma nova previsão de entrega para cada item? Se alguma já foi concluída ou precisa ser cancelada, me avisem para eu atualizar o controle.\n\nObrigado!';
+    const MSG_FINAL = 'Poderiam me retornar com a situação atual e uma nova previsão de entrega para cada item? Se alguma já foi concluída, me avisem para eu atualizar o controle.\n\nObrigado!';
+    // Texto padrão anterior (já gravado no navegador de quem usou a 1ª versão): migra para o novo.
+    const MSG_FINAL_ANTIGA = 'Poderiam me retornar com a situação atual e uma nova previsão de entrega para cada item? Se alguma já foi concluída ou precisa ser cancelada, me avisem para eu atualizar o controle.\n\nObrigado!';
 
     const esc = (valor) => String(valor === null || valor === undefined ? '' : valor)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -38,7 +40,7 @@
             return {
                 para: p.para && typeof p.para === 'object' ? p.para : {},
                 inicial: typeof p.inicial === 'string' ? p.inicial : MSG_INICIAL,
-                final: typeof p.final === 'string' ? p.final : MSG_FINAL,
+                final: typeof p.final === 'string' && p.final !== MSG_FINAL_ANTIGA ? p.final : MSG_FINAL,
                 descricao: p.descricao !== false,
                 ultima: p.ultima === true
             };
@@ -84,10 +86,6 @@
         return notas[0] || null;
     }
 
-    function nomeDoUsuario() {
-        return (document.querySelector('.header-subtitle')?.textContent || '').trim();
-    }
-
     function lerDestinatarios(texto) {
         const itens = String(texto || '').split(/[;,\s]+/).filter(Boolean);
         return { validos: itens.filter(i => REGEX_EMAIL.test(i)), invalidos: itens.filter(i => !REGEX_EMAIL.test(i)) };
@@ -108,30 +106,36 @@
         const maior = itens.reduce((m, i) => Math.max(m, i.atraso), 0);
         const criticas = itens.filter(i => i.atraso > DIAS_ATRASO_CRITICO).length;
         const assunto = assuntoDe(itens, opcoes.frente);
-        const nome = nomeDoUsuario();
 
-        const TD = 'padding:9px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top;font-size:13px;color:#1f2937;';
+        const TD = 'padding:9px 10px;border:1px solid #e5e7eb;vertical-align:top;font-size:13px;color:#1f2937;';
         const TH = `padding:9px 10px;background:${AZUL};color:#ffffff;font-size:12px;font-weight:600;text-align:left;`;
 
-        const linhas = itens.map(({ d, atraso, frente }) => {
+        const linhas = itens.map(({ d, atraso, frente }, indice) => {
+            const fundo = indice % 2 ? '#f8fafc' : '#ffffff';
             const url = urlCentralServicos(d.numeroTicket || d.numero);
             const ticket = d.numeroTicket && d.numeroTicket !== d.numero
                 ? `<br><span style="color:#6b7280;font-size:12px;">Ticket ${url ? `<a href="${esc(url)}" style="color:${AZUL};">${esc(d.numeroTicket)}</a>` : esc(d.numeroTicket)}</span>`
                 : '';
-            const descricao = opcoes.descricao && String(d.descricao || '').trim()
-                ? `<br><span style="color:#4b5563;font-size:12px;">${esc(resumir(d.descricao, 220))}</span>` : '';
+            // Contexto só quando acrescenta algo além do título (muitas descrições repetem o título)
+            const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9à-ú]+/g, ' ').trim();
+            const dsc = norm(d.descricao), ttl = norm(d.titulo);
+            const repete = !dsc || (dsc.includes(ttl) && dsc.length <= ttl.length + 20) || ttl.includes(dsc);
+            const descricao = opcoes.descricao && !repete
+                ? `<br><span style="color:#4b5563;font-size:12px;"><i>Contexto:</i> ${esc(resumir(d.descricao, 260))}</span>` : '';
             const nota = opcoes.ultima ? ultimaInteracao(d) : null;
             const interacao = nota
                 ? `<br><span style="color:#6b7280;font-size:12px;"><i>Última interação (${fmtData(nota.em)}${nota.autor ? ', ' + esc(nota.autor) : ''}):</i> ${esc(resumir(nota.texto, 220))}</span>` : '';
             const corPrio = CORES_PRIORIDADE[d.prioridade] || '#475569';
             const corAtraso = atraso > DIAS_ATRASO_CRITICO ? '#b91c1c' : '#c2410c';
+            const T = `${TD}background:${fundo};`;
             return `<tr>
-<td style="${TD}"><b>${esc(d.numero)}</b> — ${esc(d.titulo)}${ticket}${descricao}${interacao}</td>
-<td style="${TD}white-space:nowrap;"><span style="color:${corDaFrente(frente)};">&#9679;</span> ${esc(frente)}</td>
-<td style="${TD}white-space:nowrap;color:${corPrio};font-weight:600;">${esc(d.prioridade || '—')}</td>
-<td style="${TD}white-space:nowrap;">${esc(d.status || '—')}</td>
-<td style="${TD}white-space:nowrap;">${fmtData(d.vencimento)}</td>
-<td style="${TD}white-space:nowrap;color:${corAtraso};font-weight:700;">${plural(atraso, 'dia', 'dias')}</td>
+<td bgcolor="${fundo}" style="${T}white-space:nowrap;font-weight:700;">${esc(d.numero)}</td>
+<td bgcolor="${fundo}" style="${T}"><b>${esc(d.titulo)}</b>${ticket}${descricao}${interacao}</td>
+<td bgcolor="${fundo}" style="${T}white-space:nowrap;"><span style="color:${corDaFrente(frente)};">&#9679;</span> ${esc(frente)}</td>
+<td bgcolor="${fundo}" style="${T}white-space:nowrap;color:${corPrio};font-weight:600;">${esc(d.prioridade || '—')}</td>
+<td bgcolor="${fundo}" style="${T}white-space:nowrap;">${esc(d.status || '—')}</td>
+<td bgcolor="${fundo}" style="${T}white-space:nowrap;">${fmtData(d.vencimento)}</td>
+<td bgcolor="${fundo}" style="${T}white-space:nowrap;color:${corAtraso};font-weight:700;">${plural(atraso, 'dia', 'dias')}</td>
 </tr>`;
         }).join('\n');
 
@@ -143,6 +147,7 @@ ${paragrafosHtml(opcoes.inicial)}
 </td></tr></table>
 <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;border:1px solid #e5e7eb;">
 <tr>
+<th bgcolor="${AZUL}" style="${TH}">Nº</th>
 <th bgcolor="${AZUL}" style="${TH}">Demanda</th>
 <th bgcolor="${AZUL}" style="${TH}">Frente</th>
 <th bgcolor="${AZUL}" style="${TH}">Prioridade</th>
@@ -154,13 +159,12 @@ ${linhas}
 </table>
 <div style="height:14px;line-height:14px;">&nbsp;</div>
 ${paragrafosHtml(opcoes.final)}
-<p style="margin:0;">Atenciosamente,${nome ? `<br><b>${esc(nome)}</b>` : ''}<br><span style="color:#6b7280;">GECLI - Funcional · C.Vale</span></p>
 </div>`;
 
         const texto = [
             String(opcoes.inicial || '').trim(), '',
             ...itens.map(({ d, atraso, frente }) => `- ${d.numero} — ${d.titulo} [${frente} | ${d.prioridade || '—'} | ${d.status || '—'}] venceu em ${fmtData(d.vencimento)} (${plural(atraso, 'dia', 'dias')} de atraso)`),
-            '', String(opcoes.final || '').trim(), '', 'Atenciosamente,', nome
+            '', String(opcoes.final || '').trim()
         ].join('\n');
 
         return { assunto, html, texto };
@@ -198,11 +202,14 @@ ${paragrafosHtml(opcoes.final)}
                 return true;
             }
         } catch (e) { /* cai no plano B */ }
-        // Plano B: copia a própria pré-visualização (mesmo HTML, já com estilos inline)
+        // Plano B: copia o mesmo HTML (já com estilos inline) a partir de um elemento temporário
+        const temp = document.createElement('div');
         try {
-            const previa = document.getElementById('cobPrevia');
+            temp.style.cssText = 'position:fixed;left:-9999px;top:0;';
+            temp.innerHTML = html;
+            document.body.appendChild(temp);
             const faixa = document.createRange();
-            faixa.selectNodeContents(previa);
+            faixa.selectNodeContents(temp);
             const sel = window.getSelection();
             sel.removeAllRanges();
             sel.addRange(faixa);
@@ -211,6 +218,8 @@ ${paragrafosHtml(opcoes.final)}
             return ok;
         } catch (e) {
             return false;
+        } finally {
+            temp.remove();
         }
     }
 
@@ -236,14 +245,13 @@ ${paragrafosHtml(opcoes.final)}
 
     function montarMailto(para, itens, opcoes) {
         const assunto = assuntoDe(itens, opcoes.frente);
-        const nome = nomeDoUsuario();
         const corpo = (n) => {
             const resto = itens.length - n;
             return [
                 String(opcoes.inicial || '').trim(), '',
                 itens.slice(0, n).map(linhaTexto).join('\n'),
                 resto > 0 ? `\n(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} aqui por limite de tamanho)` : '',
-                '', String(opcoes.final || '').trim(), '', 'Atenciosamente,', nome
+                '', String(opcoes.final || '').trim()
             ].join('\n').replace(/\n/g, '\r\n');
         };
         const url = (n) => `mailto:${para.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n))}`;
@@ -454,14 +462,22 @@ ${paragrafosHtml(opcoes.final)}
             toast('Rascunho baixado — abra o arquivo .eml para editar e enviar no Outlook.', 'info');
             return;
         }
-        const r = montarMailto(validos, itens, opcoesEmail());
-        if (r.incluidos < r.total) {
-            const copiou = await copiarFormatado(html, texto);
-            abrirNoOutlook(r.url);
-            toast(copiou ? `Rascunho aberto com ${r.incluidos} de ${r.total} demandas. A lista completa formatada foi copiada — cole com Ctrl+V.` : `Rascunho aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).`, 'warning');
+        await abrirRascunho(validos, itens, opcoesEmail(), html, texto);
+    }
+
+    // Outlook com destinatários e assunto + tabela formatada na área de transferência (colar com Ctrl+V no corpo).
+    // `mailto:` não aceita tabela; se a cópia falhar, cai no corpo em texto simples.
+    async function abrirRascunho(para, itens, opcoes, html, texto) {
+        const copiou = await copiarFormatado(html, texto); // antes de abrir o Outlook (depois a página perde o foco)
+        if (copiou) {
+            const lista = para.map(encodeURIComponent).join(',');
+            abrirNoOutlook(`mailto:${lista}?subject=${encodeURIComponent(assuntoDe(itens, opcoes.frente))}`);
+            toast(`Outlook aberto. Clique no corpo do e-mail e cole a tabela com Ctrl+V.${para.length ? '' : ' Defina os destinatários em "Opções da cobrança".'}`, 'info');
             return;
         }
+        const r = montarMailto(para, itens, opcoes);
         abrirNoOutlook(r.url);
+        toast(r.incluidos < r.total ? `Rascunho aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho; sem tabela).` : 'Rascunho aberto em texto simples (não foi possível copiar a tabela).', 'warning');
     }
 
     // Clique direto em "Cobrar": abre o Outlook com tudo preenchido (todas as vencidas, destinatários salvos).
@@ -474,20 +490,9 @@ ${paragrafosHtml(opcoes.final)}
         }
         const prefs = lerPrefs();
         const { validos } = lerDestinatarios(prefs.para['']);
-        const opcoes = { frente: '', inicial: prefs.inicial, final: prefs.final };
-        const r = montarMailto(validos, itens, opcoes);
-        if (r.incluidos < r.total) {
-            // Copia ANTES de abrir o Outlook (depois a página perde o foco e a cópia pode falhar)
-            const { html, texto } = montarEmail(itens, { ...opcoes, descricao: prefs.descricao, ultima: prefs.ultima });
-            const ok = await copiarFormatado(html, texto);
-            abrirNoOutlook(r.url);
-            toast(ok ? `Rascunho aberto com ${r.incluidos} de ${r.total} demandas. A lista completa formatada foi copiada — cole com Ctrl+V.` : `Rascunho aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).`, 'warning');
-            return;
-        }
-        abrirNoOutlook(r.url);
-        if (!validos.length) {
-            toast('Rascunho aberto sem destinatário — defina os e-mails em "Opções da cobrança".', 'info');
-        }
+        const opcoes = { frente: '', inicial: prefs.inicial, final: prefs.final, descricao: prefs.descricao, ultima: prefs.ultima };
+        const { html, texto } = montarEmail(itens, opcoes);
+        await abrirRascunho(validos, itens, opcoes, html, texto);
     }
 
     function abrir() {

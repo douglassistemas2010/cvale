@@ -11,11 +11,13 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
 
 ## Cobrança por e-mail das demandas vencidas (18/12/2026)
 
-- Botão **Cobrar** no cabeçalho (`#btnCobrarEmail`) **abre direto o Outlook** (`mailto:`) com o corpo preenchido: um único
-  e-mail com todas as vencidas, destinatários salvos em "Opções da cobrança" (`#btnCobrarOpcoes`, abre o modal) e
-  mensagem inicial/final salvas. Corpo em **texto simples** (mailto não aceita HTML); URL limitada a 1900 caracteres: se
-  não couber tudo, lista as que cabem e copia o e-mail formatado completo para a área de transferência (aviso em toast).
-  Sem destinatário salvo, abre o rascunho sem "Para" e avisa. O modal (`cobranca-email.js` + `cobranca-email.css`, carregados
+- Botão **Cobrar** no cabeçalho (`#btnCobrarEmail`): copia a **tabela formatada** (HTML) para a área de transferência e
+  **abre o Outlook** (`mailto:`) já com destinatários e assunto; o usuário clica no corpo e cola com **Ctrl+V** (`mailto:` não
+  aceita tabela). Destinatários e mensagens ficam salvos em "Opções da cobrança" (`#btnCobrarOpcoes`, abre o modal). Se a
+  cópia falhar, cai em corpo texto simples (URL ≤ 1900 caracteres, lista cortada com aviso). Sem assinatura no texto
+  (o Outlook já anexa a padrão do usuário) e a mensagem final só fala em "concluída" (sem "cancelada"). A tabela tem
+  colunas Nº | Demanda (título, ticket, contexto = descrição quando difere do título) | Frente | Prioridade | Status |
+  Vencimento | Atraso, com linhas alternadas. O modal (`cobranca-email.js` + `cobranca-email.css`, carregados
   depois de `app.js`) segue para ajustes e monta o e-mail com todas as demandas vencidas (mesma régua de "atrasada" do app:
   `obterStatusSLA() === 'vencido'` — em aberto, não pausada, vencimento antes de hoje; ordem do maior atraso para o menor).
 - **Decisões do usuário**: só vencidas (sem "vence em 1/2 dias"); e-mails de quem cobrar **digitados à mão** em "Para" (não
@@ -25,7 +27,7 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
   ticket (link da Central), descrição (opcional, ligada), última interação (opcional, desligada), frente, prioridade,
   status, vencimento e atraso; HTML com estilos inline (compatível com Outlook). Filtro por frente (chips) e caixas para
   tirar demandas. "Para", mensagens e opções ficam em `localStorage` (`cockpit_cobranca_email_v1`; "Para" por frente).
-- Saídas do modal: **Abrir no Outlook** (`mailto:` texto simples, mesma lógica do clique direto),
+- Saídas do modal: **Abrir no Outlook** (mesma lógica do clique direto: tabela copiada + `mailto:`),
   **Baixar rascunho (.eml)** (`X-Unsent: 1`, abre no Outlook como mensagem nova formatada) e **Copiar**. O app não envia
   nada e não altera demandas nem histórico.
 - Validado em Edge headless com dados reais (6 vencidas; clique direto gera `mailto:` de ~1,7 mil caracteres com as 6, destinatários salvos e fallback de limite com 36 demandas): modal nos temas claro e escuro, chips por frente, desmarcar item,
