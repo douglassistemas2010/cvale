@@ -42,10 +42,11 @@
                 inicial: typeof p.inicial === 'string' ? p.inicial : MSG_INICIAL,
                 final: typeof p.final === 'string' && p.final !== MSG_FINAL_ANTIGA ? p.final : MSG_FINAL,
                 descricao: p.descricao !== false,
-                ultima: p.ultima === true
+                ultima: p.ultima === true,
+                web: p.web !== false
             };
         } catch (e) {
-            return { para: {}, inicial: MSG_INICIAL, final: MSG_FINAL, descricao: true, ultima: false };
+            return { para: {}, inicial: MSG_INICIAL, final: MSG_FINAL, descricao: true, ultima: false, web: true };
         }
     }
     function gravarPrefs(parcial) {
@@ -99,8 +100,8 @@
     }
 
     // ---------- montagem do e-mail ----------
-    function assuntoDe(itens, frente) {
-        return `Cobrança: ${plural(itens.length, 'demanda vencida', 'demandas vencidas')}${frente ? ' — ' + frente : ''} (${fmtData(dataLocalISO())})`;
+    function assuntoDe() {
+        return 'Demandas Vencidas - GECLI';
     }
 
     function paragrafosHtml(texto) {
@@ -238,18 +239,21 @@ ${paragrafosHtml(opcoes.final)}
         setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
-    // Rascunho no Outlook com o corpo JÁ preenchido: `mailto:` só aceita texto simples (sem tabela/cores) e a URL
-    // tem limite (~2000 caracteres no Outlook). Por isso o corpo é compacto (uma linha por demanda) e, se não couber,
-    // a lista é cortada com aviso do que ficou de fora.
+    // Rascunho no Outlook com o corpo JÁ preenchido, em texto simples (sem tabela/cores). Dois caminhos:
+    //  - Outlook na web (link de compose): aceita corpo longo; é o que preenche no "novo Outlook", que IGNORA o corpo do mailto.
+    //  - mailto: (Outlook clássico): URL limitada (~2000 caracteres).
+    // Se não couber, tira o contexto e depois corta demandas, com aviso.
     const LIMITE_URL = 1900;
+    const LIMITE_URL_WEB = 6000;
 
     function linhaTexto({ d, atraso, frente }, comContexto) {
         const contexto = comContexto && temContexto(d) ? `\n  Contexto: ${resumir(d.descricao, 90)}` : '';
         return `- ${d.numero} - ${d.titulo} (${frente}, ${d.status || 'sem status'}) - venceu em ${fmtData(d.vencimento)}, ${plural(atraso, 'dia', 'dias')} de atraso${contexto}`;
     }
 
-    function montarMailto(para, itens, opcoes) {
-        const assunto = assuntoDe(itens, opcoes.frente);
+    function montarMailto(para, itens, opcoes, web) {
+        const assunto = assuntoDe();
+        const quebra = web ? '\n' : '\r\n';
         const corpo = (n, comContexto) => {
             const resto = itens.length - n;
             return [
@@ -257,20 +261,24 @@ ${paragrafosHtml(opcoes.final)}
                 itens.slice(0, n).map(i => linhaTexto(i, comContexto)).join('\n'),
                 resto > 0 ? `\n(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} aqui por limite de tamanho)` : '',
                 '', String(opcoes.final || '').trim()
-            ].join('\n').replace(/\n/g, '\r\n');
+            ].join('\n').replace(/\n/g, quebra);
         };
-        const url = (n, c) => `mailto:${para.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n, c))}`;
+        const lista = para.map(encodeURIComponent).join(',');
+        const prefixo = web ? `https://outlook.office.com/mail/deeplink/compose?to=${lista}&subject=` : `mailto:${lista}?subject=`;
+        const limite = web ? LIMITE_URL_WEB : LIMITE_URL;
+        const url = (n, c) => `${prefixo}${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n, c))}`;
         // Prefere incluir o contexto; se não couber tudo, tira o contexto antes de cortar demandas
         const comContexto = opcoes.descricao !== false;
-        if (comContexto && url(itens.length, true).length <= LIMITE_URL) return { url: url(itens.length, true), incluidos: itens.length, total: itens.length };
+        if (comContexto && url(itens.length, true).length <= limite) return { url: url(itens.length, true), incluidos: itens.length, total: itens.length };
         let n = itens.length;
-        while (n > 1 && url(n, false).length > LIMITE_URL) n--;
+        while (n > 1 && url(n, false).length > limite) n--;
         return { url: url(n, false), incluidos: n, total: itens.length };
     }
 
     function abrirNoOutlook(url) {
         const a = document.createElement('a');
         a.href = url;
+        if (/^https?:/i.test(url)) { a.target = '_blank'; a.rel = 'noopener'; }
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -319,6 +327,7 @@ ${paragrafosHtml(opcoes.final)}
             <div class="cob-opcoes">
                 <label class="cob-check"><input type="checkbox" id="cobDescricao"> Incluir descrição da demanda</label>
                 <label class="cob-check"><input type="checkbox" id="cobUltima"> Incluir última interação (nota)</label>
+                <label class="cob-check"><input type="checkbox" id="cobWeb"> Abrir no Outlook na web (use se o Outlook do Windows abrir com o corpo vazio)</label>
             </div>
         </div>
         <div class="cob-col">
@@ -339,6 +348,7 @@ ${paragrafosHtml(opcoes.final)}
         $('cobFinal').value = prefs.final;
         $('cobDescricao').checked = prefs.descricao;
         $('cobUltima').checked = prefs.ultima;
+        $('cobWeb').checked = prefs.web;
 
         $('cobFechar').addEventListener('click', fechar);
         let pressionouFundo = false;
@@ -355,6 +365,7 @@ ${paragrafosHtml(opcoes.final)}
         $('cobFinal').addEventListener('input', () => { gravarPrefs({ final: $('cobFinal').value }); atualizarPrevia(); });
         $('cobDescricao').addEventListener('change', () => { gravarPrefs({ descricao: $('cobDescricao').checked }); atualizarPrevia(); });
         $('cobUltima').addEventListener('change', () => { gravarPrefs({ ultima: $('cobUltima').checked }); atualizarPrevia(); });
+        $('cobWeb').addEventListener('change', () => gravarPrefs({ web: $('cobWeb').checked }));
 
         $('cobFrentes').addEventListener('click', (e) => {
             const b = e.target.closest('[data-frente]');
@@ -470,17 +481,18 @@ ${paragrafosHtml(opcoes.final)}
             toast('Rascunho baixado — abra o arquivo .eml para editar e enviar no Outlook.', 'info');
             return;
         }
-        await abrirRascunho(validos, itens, opcoesEmail(), html, texto);
+        await abrirRascunho(validos, itens, opcoesEmail(), html, texto, $('cobWeb').checked);
     }
 
-    // Outlook com o corpo JÁ preenchido (texto simples, via mailto). Em paralelo copia a tabela formatada:
+    // Outlook com o corpo JÁ preenchido (texto simples). Em paralelo copia a tabela formatada:
     // para trocar o texto pela tabela, selecione o corpo (Ctrl+A) e cole (Ctrl+V).
-    async function abrirRascunho(para, itens, opcoes, html, texto) {
+    async function abrirRascunho(para, itens, opcoes, html, texto, web) {
         const copiou = await copiarFormatado(html, texto); // antes de abrir o Outlook (depois a página perde o foco)
-        const r = montarMailto(para, itens, opcoes);
+        const r = montarMailto(para, itens, opcoes, web);
         abrirNoOutlook(r.url);
         const cortou = r.incluidos < r.total;
-        const partes = [cortou ? `Outlook aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).` : 'Outlook aberto com o e-mail preenchido.'];
+        const onde = web ? 'Outlook na web' : 'Outlook';
+        const partes = [cortou ? `${onde} aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).` : `${onde} aberto com o e-mail preenchido.`];
         if (copiou) partes.push(cortou ? 'A tabela completa foi copiada: Ctrl+A no corpo e Ctrl+V.' : 'Quer a tabela colorida? Ctrl+A no corpo e Ctrl+V.');
         if (!para.length) partes.push('Defina os destinatários em "Opções da cobrança".');
         toast(partes.join(' '), cortou ? 'warning' : 'info');
@@ -498,7 +510,7 @@ ${paragrafosHtml(opcoes.final)}
         const { validos } = lerDestinatarios(prefs.para['']);
         const opcoes = { frente: '', inicial: prefs.inicial, final: prefs.final, descricao: prefs.descricao, ultima: prefs.ultima };
         const { html, texto } = montarEmail(itens, opcoes);
-        await abrirRascunho(validos, itens, opcoes, html, texto);
+        await abrirRascunho(validos, itens, opcoes, html, texto, prefs.web);
     }
 
     function abrir() {

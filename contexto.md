@@ -15,7 +15,11 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
   preenchidos** (texto simples, uma linha por demanda + "Contexto:" quando cabe; `mailto:` não aceita tabela) e, em
   paralelo, copia a **tabela formatada** (HTML) para a área de transferência: para trocar o texto pela tabela, Ctrl+A no
   corpo e Ctrl+V. (1ª tentativa, só com a tabela copiada e corpo vazio, foi rejeitada: "não carregou os dados no e-mail".)
-  URL ≤ 1900 caracteres: tira o contexto antes de cortar demandas; se cortar, avisa e a tabela completa fica copiada.
+  Assunto fixo: "Demandas Vencidas - GECLI". **Descoberta (18/12/2026, print do usuário)**: o "novo Outlook" abre o `mailto:`
+  com Para/assunto mas **ignora o corpo**; por isso o padrão passou a ser o link de compose do **Outlook na web**
+  (`https://outlook.office.com/mail/deeplink/compose?to=&subject=&body=`, limite 6000 caracteres), com caixa "Abrir no
+  Outlook na web" no modal (desmarcar = `mailto:`, limite 1900, para o Outlook clássico). Link web **não validado no Outlook
+  real** (só a URL gerada). Tira o contexto antes de cortar demandas; se cortar, avisa e a tabela completa fica copiada.
   Destinatários e mensagens ficam salvos em "Opções da cobrança" (`#btnCobrarOpcoes`, abre o modal). Sem assinatura no texto
   (o Outlook já anexa a padrão do usuário) e a mensagem final só fala em "concluída" (sem "cancelada"). A tabela tem
   colunas Nº | Demanda (título, ticket, contexto = descrição quando difere do título) | Frente | Prioridade | Status |
