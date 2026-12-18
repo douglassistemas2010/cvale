@@ -19,9 +19,10 @@
     const REGEX_EMAIL = /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/;
 
     const MSG_INICIAL = 'Prezados,\n\nEspero que estejam bem.';
-    const MSG_FINAL = 'Solicitamos, por gentileza, a atualização do andamento de cada demanda e a nova previsão de regularização. Caso alguma já tenha sido concluída, pedimos que nos informem para atualizarmos o acompanhamento.\n\nAgradecemos a colaboração e permanecemos à disposição.\n\nEquipe GECLI';
+    // Sem "Atenciosamente": a assinatura do próprio Outlook já fecha o e-mail.
+    const MSG_FINAL = 'Pedimos, por gentileza, que nos retornem com:\n- o andamento atual de cada demanda;\n- a nova previsão de conclusão.\n\nSe alguma já tiver sido concluída ou não for mais necessária, basta nos avisar para atualizarmos o acompanhamento.\n\nA equipe GECLI agradece a colaboração e permanece à disposição.';
     // Versão dos textos padrão: textos gravados por versões anteriores são trocados uma vez pelos novos.
-    const VERSAO_TEXTOS = 2;
+    const VERSAO_TEXTOS = 3;
 
     const esc = (valor) => String(valor === null || valor === undefined ? '' : valor)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -105,9 +106,16 @@
         return `GECLI | Acompanhamento de Demandas Vencidas - ${quantidade} ${quantidade === 1 ? 'Pendência' : 'Pendências'}`;
     }
 
-    // Parágrafo de contexto gerado a partir dos dados (quantidade real e data da posição)
-    function contextoDe(quantidade) {
-        return `O GECLI realiza o acompanhamento periódico das demandas em andamento e identificou ${plural(quantidade, 'demanda', 'demandas')} com prazo vencido, conforme posição de ${fmtData(dataLocalISO())}. Seguem abaixo a identificação, a descrição, o prazo previsto e a situação de cada uma:`;
+    // Contexto gerado a partir dos dados: quantidade, data da posição e gravidade dos atrasos
+    function contextoDe(itens) {
+        const n = itens.length;
+        const maior = itens.reduce((m, i) => Math.max(m, i.atraso), 0);
+        const criticas = itens.filter(i => i.atraso > DIAS_ATRASO_CRITICO).length;
+        const resumo = n === 1
+            ? `No acompanhamento de ${fmtData(dataLocalISO())}, identificamos 1 demanda com prazo vencido há ${plural(maior, 'dia', 'dias')}.`
+            : `No acompanhamento de ${fmtData(dataLocalISO())}, identificamos ${n} demandas com prazo vencido. O maior atraso é de ${plural(maior, 'dia', 'dias')}`
+                + (criticas ? `, e ${criticas === 1 ? '1 delas já passa' : `${criticas} delas já passam`} de ${DIAS_ATRASO_CRITICO} dias.` : '.');
+        return `${resumo}\n\n${n === 1 ? 'Segue a demanda:' : 'Segue a relação, da mais atrasada para a mais recente:'}`;
     }
 
     function paragrafosHtml(texto) {
@@ -152,7 +160,7 @@
 
         const html = `<div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1f2937;">
 ${paragrafosHtml(opcoes.inicial)}
-${paragrafosHtml(contextoDe(itens.length))}
+${paragrafosHtml(contextoDe(itens))}
 <table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:4px 0 14px 0;"><tr>
 <td bgcolor="#fef2f2" style="background:#fef2f2;border-left:4px solid #dc2626;padding:9px 12px;font-size:13px;color:#7f1d1d;">
 <b>${plural(itens.length, 'pendência', 'pendências')}</b> · maior atraso: <b>${plural(maior, 'dia', 'dias')}</b>${criticas ? ` · <b>${criticas}</b> com mais de ${DIAS_ATRASO_CRITICO} dias` : ''} · posição de ${hoje}
@@ -219,40 +227,45 @@ ${paragrafosHtml(opcoes.final)}
     // O link (mailto ou Outlook na web) só aceita texto simples: HTML aparece com as tags (testado em 18/12/2026).
     // Por isso a "tabela" é uma linha por demanda com colunas separadas por " | " (o Outlook usa fonte proporcional,
     // então alinhar com espaços não funciona). A tabela colorida de verdade vai para a área de transferência.
-    const CABECALHO_TABELA = 'Nº | Demanda | Título | Frente | Prioridade | Situação | Prazo previsto | Atraso';
-
-    function linhaTabela({ d, atraso, frente }, indice) {
+    // A coluna Prioridade só entra quando há prioridades diferentes (todas iguais é ruído).
+    function linhaTabela({ d, atraso, frente }, indice, comPrioridade) {
         const demanda = d.numeroTicket && d.numeroTicket !== d.numero ? `${d.numero} (ticket ${d.numeroTicket})` : d.numero;
         return [
             indice + 1,
             demanda,
             resumir(d.titulo, 80),
             frente,
-            d.prioridade || '-',
+            ...(comPrioridade ? [d.prioridade || '-'] : []),
             d.status || '-',
             d.vencimento ? fmtData(d.vencimento) : '-',
             plural(atraso, 'dia', 'dias')
         ].join(' | ');
     }
 
-    function detalheTexto({ d }, indice, opcoes, comDescricao) {
-        const linhas = [];
-        if (comDescricao && temContexto(d)) linhas.push(`   Descrição: ${resumir(d.descricao, 260)}`);
+    function tabelaTexto(lista) {
+        const comPrioridade = new Set(lista.map(i => i.d.prioridade || '-')).size > 1;
+        const cabecalho = ['Nº', 'Demanda', 'Título', 'Frente', ...(comPrioridade ? ['Prioridade'] : []), 'Situação', 'Prazo previsto', 'Atraso'].join(' | ');
+        return [cabecalho, ...lista.map((item, i) => linhaTabela(item, i, comPrioridade))].join('\n');
+    }
+
+    function detalheTexto({ d }, opcoes, comDescricao) {
+        const partes = [];
+        if (comDescricao && temContexto(d)) partes.push(resumir(d.descricao, 260));
         const nota = opcoes.ultima ? ultimaInteracao(d) : null;
-        if (nota) linhas.push(`   Última interação (${fmtData(nota.em)}): ${resumir(nota.texto, 200)}`);
-        return linhas.length ? `${indice + 1}. Demanda ${d.numero}\n${linhas.join('\n')}` : '';
+        if (nota) partes.push(`última interação em ${fmtData(nota.em)}: ${resumir(nota.texto, 200)}`);
+        return partes.length ? `- Demanda ${d.numero}: ${partes.join(' | ')}` : '';
     }
 
     // Corpo em texto simples. `n` limita a quantidade de demandas (só em último caso, com aviso no próprio e-mail).
     function montarTexto(itens, opcoes, n = itens.length, comDescricao = opcoes.descricao !== false) {
         const resto = itens.length - n;
         const lista = itens.slice(0, n);
-        const detalhes = lista.map((item, i) => detalheTexto(item, i, opcoes, comDescricao)).filter(Boolean);
+        const detalhes = lista.map(item => detalheTexto(item, opcoes, comDescricao)).filter(Boolean);
         return [
             String(opcoes.inicial || '').trim(),
-            contextoDe(itens.length),
-            [CABECALHO_TABELA, ...lista.map(linhaTabela)].join('\n'),
-            detalhes.length ? `Detalhamento:\n\n${detalhes.join('\n\n')}` : '',
+            contextoDe(itens),
+            tabelaTexto(lista),
+            detalhes.length ? `Observações:\n${detalhes.join('\n')}` : '',
             resto > 0 ? `(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} por limite de tamanho do e-mail)` : '',
             String(opcoes.final || '').trim()
         ].filter(Boolean).join('\n\n');

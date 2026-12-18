@@ -47,6 +47,12 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
   (descrição/última interação) só das demandas que têm o que acrescentar. Alinhar colunas com espaços não funciona,
   porque o Outlook usa fonte proporcional. A tabela colorida continua indo para a área de transferência. Validado no
   Outlook na web real com as 6 vencidas: corpo completo, do cabeçalho à última linha e "Equipe GECLI".
+- **Texto revisado** (18/12/2026, `?v=20261218e`, `versaoTextos: 3`): o contexto passa a ser gerado com os dados reais
+  (data, quantidade, maior atraso e quantas passam de 7 dias), seguido de "Segue a relação, da mais atrasada para a
+  mais recente". A coluna Prioridade só aparece quando há prioridades diferentes. "Detalhamento" virou
+  "Observações" (uma linha por demanda). O pedido final virou lista (andamento atual e nova previsão de conclusão). O
+  encerramento é "A equipe GECLI agradece a colaboração e permanece à disposição.", sem "Atenciosamente", porque a
+  assinatura do Outlook já fecha o e-mail. Validado no Outlook na web real.
 - Histórico das rodadas anteriores abaixo (mantido).
 
 ## Cobrança por e-mail das demandas vencidas (18/12/2026)
