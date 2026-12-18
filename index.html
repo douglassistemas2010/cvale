@@ -33,6 +33,8 @@
     <link rel="stylesheet" href="tema-escuro.css?v=20261215c">
     <!-- Lista de Demandas repaginada (título em 2 linhas, prazo inteligente, prioridade por cor, resumo do grupo) -->
     <link rel="stylesheet" href="lista-demandas.css?v=20261215b">
+    <!-- Cobrança por e-mail das demandas vencidas -->
+    <link rel="stylesheet" href="cobranca-email.css?v=20261218">
     <!-- Tema claro desde o primeiro desenho (o app.js reaplica as variáveis completas) -->
     <style>html, body { background: linear-gradient(135deg, #f4f8fc 0%, #e4f0f8 100%); color: #16293d; }</style>
 </head>
@@ -52,6 +54,7 @@
                 <button class="btn btn-secondary oculto-ui" id="btnAuthSupabase" title="Somente leitura — clique para entrar e habilitar edição" style="margin-right: 0.5rem;"><span data-icon="lock" style="margin-right: 0.25rem;"></span>Somente leitura</button>
                 <button class="btn btn-secondary" id="btnExportDemandas" title="Exportar todas as demandas para Excel (.xlsx), com todos os campos" style="margin-right: 0.5rem;"><span data-icon="download" style="margin-right: 0.25rem;"></span>Exportar</button>
                 <button class="btn btn-secondary" id="btnExportHtml" title="Gerar relatório visual em HTML (KPIs, gráficos e demandas por frente) — arquivo único para compartilhar, abre offline" style="margin-right: 0.5rem;"><span data-icon="share" style="margin-right: 0.25rem;"></span>Relatório HTML</button>
+                <button class="btn btn-secondary" id="btnCobrarEmail" title="Montar e-mail de cobrança com todas as demandas vencidas" style="margin-right: 0.5rem;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right: 0.25rem; vertical-align: -2px;"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>Cobrar</button>
                 <button class="btn btn-secondary oculto-ui" id="btnImportDemandas" title="Importar demandas de Excel (.xlsx/.csv) ou JSON — atualiza por número e cria as novas" style="margin-right: 0.5rem;"><span data-icon="upload" style="margin-right: 0.25rem;"></span>Importar</button>
                 <input type="file" id="inputImportFile" accept=".xlsx,.xls,.csv,.json" style="display: none;">
                 <button class="btn btn-neon-green" id="btnNewDemand"><span data-icon="plus" style="margin-right: 0.5rem;"></span>Nova Demanda</button>
@@ -469,6 +472,7 @@
     <script src="app.js?v=20261217"></script>
     <script src="cards-frente.js?v=20261215b"></script>
     <script src="relatorio-html.js?v=20261215b"></script>
+    <script src="cobranca-email.js?v=20261218"></script>
     <script src="planner.js?v=20261127"></script>
     <script src="graficos.js?v=20261215c"></script>
     <script src="refino-ui.js?v=20261127c"></script>

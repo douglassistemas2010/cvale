@@ -1,0 +1,61 @@
+/* Cobrança por e-mail (cobranca-email.js) — modal de demandas vencidas.
+   Usa as variáveis do tema; a pré-visualização é sempre sobre fundo branco (é o que o destinatário vê). */
+.cob-content { max-width: 1160px; padding: 1.5rem 1.75rem; }
+.cob-grid { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.cob-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.cob-campo .form-label { margin-bottom: 0.4rem; }
+
+.cob-dica { margin-top: 0.35rem; font-size: 0.78rem; color: var(--text-secondary); opacity: 0.85; }
+.cob-dica.cob-erro { color: #f87171; opacity: 1; font-weight: 600; }
+body.theme-light .cob-dica.cob-erro { color: #b91c1c; }
+
+.cob-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cob-chip {
+    border: 1px solid var(--glass-border); background: var(--glass); color: var(--text-primary);
+    border-radius: 999px; padding: 0.3rem 0.8rem; font: inherit; font-size: 0.8rem; cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+.cob-chip:hover { transform: translateY(-1px); }
+.cob-chip.ativo { background: var(--primary); border-color: transparent; color: #fff; }
+.cob-chip b { margin-left: 0.2rem; opacity: 0.85; }
+
+.cob-lista {
+    max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.15rem;
+    border: 1px solid var(--border-color); border-radius: 10px; padding: 0.35rem;
+}
+.cob-item {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.5rem; align-items: center;
+    padding: 0.3rem 0.4rem; border-radius: 8px; cursor: pointer; font-size: 0.82rem; color: var(--text-primary);
+}
+.cob-item:hover { background: rgba(148, 163, 184, 0.12); }
+.cob-item-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cob-item-atraso { color: #f87171; font-weight: 700; font-size: 0.78rem; white-space: nowrap; }
+body.theme-light .cob-item-atraso { color: #b91c1c; }
+.cob-item input, .cob-check input { accent-color: var(--primary); width: 1rem; height: 1rem; }
+
+.cob-texto { min-height: 0; resize: vertical; line-height: 1.45; }
+.cob-opcoes { display: flex; flex-direction: column; gap: 0.45rem; }
+.cob-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-primary); cursor: pointer; }
+
+.cob-assunto {
+    display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.88rem; color: var(--text-primary);
+    padding: 0.55rem 0.8rem; border: 1px solid var(--border-color); border-radius: 10px; background: var(--glass);
+}
+.cob-assunto-rotulo { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+
+.cob-previa {
+    background: #ffffff; color: #1f2937; border-radius: 12px; padding: 1.1rem 1.25rem;
+    max-height: 56vh; overflow: auto; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.cob-previa table { max-width: 100%; }
+.cob-vazio { padding: 1rem; text-align: center; font-size: 0.85rem; color: var(--text-secondary); }
+.cob-previa .cob-vazio { color: #6b7280; }
+
+.cob-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cob-acoes .btn { display: inline-flex; align-items: center; gap: 0.45rem; }
+.cob-acoes .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 900px) {
+    .cob-grid { grid-template-columns: 1fr; }
+    .cob-previa { max-height: 45vh; }
+}

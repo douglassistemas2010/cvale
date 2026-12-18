@@ -9,6 +9,27 @@ coluna `dados` em jsonb). `supabase/seed.sql` é só a carga inicial histórica 
 de verdade atual; para ver os dados reais em produção é preciso consultar a API do Supabase
 (`supabase-config.js` tem URL + anon key, leitura é pública).
 
+## Cobrança por e-mail das demandas vencidas (18/12/2026)
+
+- Botão **Cobrar** no cabeçalho (`#btnCobrarEmail`) abre um modal (`cobranca-email.js` + `cobranca-email.css`, carregados
+  depois de `app.js`) que monta **um único e-mail** com todas as demandas vencidas (mesma régua de "atrasada" do app:
+  `obterStatusSLA() === 'vencido'` — em aberto, não pausada, vencimento antes de hoje; ordem do maior atraso para o menor).
+- **Decisões do usuário**: só vencidas (sem "vence em 1/2 dias"); e-mails de quem cobrar **digitados à mão** em "Para" (não
+  existe e-mail no cadastro; `responsavel` continua texto livre e vazio em 28 das 43 abertas); sem cópia (CC); saída pelo
+  **Outlook**, sem servidor.
+- E-mail: assunto, mensagem inicial/final editáveis, faixa-resumo (quantidade, maior atraso, >7 dias), tabela com Nº, título,
+  ticket (link da Central), descrição (opcional, ligada), última interação (opcional, desligada), frente, prioridade,
+  status, vencimento e atraso; HTML com estilos inline (compatível com Outlook). Filtro por frente (chips) e caixas para
+  tirar demandas. "Para", mensagens e opções ficam em `localStorage` (`cockpit_cobranca_email_v1`; "Para" por frente).
+- Saídas: **Abrir no Outlook** (copia o HTML formatado e abre `mailto:` com destinatários + assunto; colar com Ctrl+V),
+  **Baixar rascunho (.eml)** (`X-Unsent: 1`, abre no Outlook como mensagem nova formatada) e **Copiar**. O app não envia
+  nada e não altera demandas nem histórico.
+- Validado em Edge headless com dados reais (6 vencidas): modal nos temas claro e escuro, chips por frente, desmarcar item,
+  HTML na área de transferência, .eml gerado, aviso com "Para" vazio, sem erro de console. **Não validado**: abertura real do
+  `.eml` e do `mailto:` no Outlook desktop/novo Outlook (confirmar na primeira vez).
+- Possível evolução (não pedida): lembrete automático diário (n8n) e vencimentos próximos; exigiria campo de e-mail do
+  responsável na demanda.
+
 ## Sincronização entre navegador e app do Windows (17/12/2026)
 
 - **Causa**: navegador e atalho (`--app`, mesmo perfil `Default`) compartilham o localStorage, mas cada janela mantinha as
