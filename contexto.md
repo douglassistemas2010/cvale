@@ -33,12 +33,13 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
   ticket (link da Central), descrição (opcional, ligada), última interação (opcional, desligada), frente, prioridade,
   status, vencimento e atraso; HTML com estilos inline (compatível com Outlook). Filtro por frente (chips) e caixas para
   tirar demandas. "Para", mensagens e opções ficam em `localStorage` (`cockpit_cobranca_email_v1`; "Para" por frente).
-- Saídas do modal: **Abrir no Outlook** (mesma lógica do clique direto: tabela copiada + `mailto:`),
-  **Baixar rascunho (.eml)** (`X-Unsent: 1`, abre no Outlook como mensagem nova formatada) e **Copiar**. O app não envia
+- Saídas do modal: **somente Abrir no Outlook** (mesma lógica do clique direto: tabela copiada + link de compose/`mailto:`);
+  as saídas **.eml** e **Copiar** foram removidas a pedido (uso só pelo Outlook). O app não envia
   nada e não altera demandas nem histórico.
 - Validado em Edge headless com dados reais (6 vencidas; clique direto gera `mailto:` de ~1,7 mil caracteres com as 6, destinatários salvos e fallback de limite com 36 demandas): modal nos temas claro e escuro, chips por frente, desmarcar item,
-  HTML na área de transferência, .eml gerado, aviso com "Para" vazio, sem erro de console. **Não validado**: abertura real do
-  `.eml` e do `mailto:` no Outlook desktop/novo Outlook (confirmar na primeira vez).
+  HTML na área de transferência, aviso com "Para" vazio, sem erro de console. **Não validado**: abertura real do
+  link do Outlook na web e do `mailto:` no Outlook desktop/novo Outlook (confirmar na primeira vez).
+- Banner "Visão Funcional" (`.ui-hero`) removido do Dashboard (18/12/2026, a pedido); CSS/JS do hero ficaram, inofensivos.
 - Possível evolução (não pedida): lembrete automático diário (n8n) e vencimentos próximos; exigiria campo de e-mail do
   responsável na demanda.
 

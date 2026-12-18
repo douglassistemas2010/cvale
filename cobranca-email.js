@@ -6,9 +6,8 @@
 // em aberto, não pausadas e com vencimento anterior a hoje).
 //  - Quem recebe: o usuário digita os e-mails (não existe e-mail no cadastro da demanda). O último
 //    valor digitado fica lembrado por frente em localStorage.
-//  - Nada é enviado pelo app: "Abrir no Outlook" copia o e-mail formatado e abre o rascunho
-//    (destinatários + assunto) — basta colar com Ctrl+V; "Baixar rascunho" gera um .eml com
-//    X-Unsent (abre no Outlook como mensagem nova já formatada). Sem servidor, sem credenciais.
+//  - Nada é enviado pelo app: abre o rascunho no Outlook (link de compose na web ou mailto:) com o corpo em texto
+//    simples e copia a tabela formatada (Ctrl+A no corpo e Ctrl+V). Saída apenas pelo Outlook. Sem servidor, sem credenciais.
 //  - Nenhum dado da demanda é alterado.
 // Carregado DEPOIS de app.js (usa window.app, ALIAS_FRENTE, CORES_PRIORIDADE, corDaFrente, urlCentralServicos).
 (function () {
@@ -176,27 +175,6 @@ ${paragrafosHtml(opcoes.final)}
     }
 
     // ---------- saídas ----------
-    function base64Utf8(texto) {
-        const bytes = new TextEncoder().encode(texto);
-        let bin = '';
-        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        return btoa(bin);
-    }
-
-    function montarEml(para, assunto, html) {
-        const corpo = base64Utf8(`<html><head><meta charset="utf-8"></head><body>${html}</body></html>`).replace(/.{1,76}/g, '$&\r\n');
-        return [
-            `To: ${para.join(', ')}`,
-            `Subject: =?UTF-8?B?${base64Utf8(assunto)}?=`,
-            'X-Unsent: 1',
-            'MIME-Version: 1.0',
-            'Content-Type: text/html; charset=UTF-8',
-            'Content-Transfer-Encoding: base64',
-            '',
-            corpo
-        ].join('\r\n');
-    }
-
     async function copiarFormatado(html, texto) {
         try {
             if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
@@ -226,17 +204,6 @@ ${paragrafosHtml(opcoes.final)}
         } finally {
             temp.remove();
         }
-    }
-
-    function baixarArquivo(nome, conteudo, tipo) {
-        const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = nome;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
     // Rascunho no Outlook com o corpo JÁ preenchido, em texto simples (sem tabela/cores). Dois caminhos:
@@ -334,11 +301,9 @@ ${paragrafosHtml(opcoes.final)}
             <div class="cob-assunto"><span class="cob-assunto-rotulo">Assunto</span><span id="cobAssunto"></span></div>
             <div class="cob-previa" id="cobPrevia" aria-label="Pré-visualização do e-mail"></div>
             <div class="cob-acoes">
-                <button type="button" class="btn btn-primary" id="cobAbrir" title="Abre o rascunho no Outlook com o corpo preenchido (texto simples)">${ICONE_MAIL}<span>Abrir no Outlook</span></button>
-                <button type="button" class="btn btn-secondary" id="cobEml" title="Baixa um rascunho .eml com a tabela formatada, que abre no Outlook">Baixar rascunho formatado (.eml)</button>
-                <button type="button" class="btn btn-secondary" id="cobCopiar" title="Copia o e-mail formatado para colar onde quiser">Copiar</button>
+                <button type="button" class="btn btn-primary" id="cobAbrir" title="Abre o rascunho no Outlook com o corpo preenchido">${ICONE_MAIL}<span>Abrir no Outlook</span></button>
             </div>
-            <div class="cob-dica">O app não envia nada: o Outlook abre com o rascunho e você revisa e envia por lá. O rascunho direto é texto simples; para a tabela colorida use o .eml ou Copiar.</div>
+            <div class="cob-dica">O app não envia nada: o Outlook abre com o rascunho e você revisa e envia por lá. O corpo vai em texto simples; a tabela colorida fica copiada — Ctrl+A no corpo e Ctrl+V.</div>
         </div>
     </div>
 </div>`;
@@ -383,9 +348,7 @@ ${paragrafosHtml(opcoes.final)}
             atualizarContagem();
         });
 
-        $('cobAbrir').addEventListener('click', () => acao('abrir'));
-        $('cobEml').addEventListener('click', () => acao('eml'));
-        $('cobCopiar').addEventListener('click', () => acao('copiar'));
+        $('cobAbrir').addEventListener('click', abrirNoOutlookDoModal);
 
         estado.construido = true;
     }
@@ -450,7 +413,7 @@ ${paragrafosHtml(opcoes.final)}
         const itens = itensSelecionados();
         const previa = $('cobPrevia');
         const semItens = !itens.length;
-        ['cobAbrir', 'cobEml', 'cobCopiar'].forEach(id => { $(id).disabled = semItens; });
+        ['cobAbrir'].forEach(id => { $(id).disabled = semItens; });
         if (semItens) {
             previa.innerHTML = '<div class="cob-vazio">Nenhuma demanda selecionada.</div>';
             $('cobAssunto').textContent = '—';
@@ -461,24 +424,15 @@ ${paragrafosHtml(opcoes.final)}
         previa.innerHTML = html;
     }
 
-    async function acao(qual) {
+    async function abrirNoOutlookDoModal() {
         const itens = itensSelecionados();
         if (!itens.length) return;
-        const { assunto, html, texto } = montarEmail(itens, opcoesEmail());
+        const { html, texto } = montarEmail(itens, opcoesEmail());
         const { validos, invalidos } = lerDestinatarios($('cobPara').value);
 
-        if (qual === 'copiar') {
-            toast(await copiarFormatado(html, texto) ? '📋 E-mail copiado — cole com Ctrl+V' : 'Não foi possível copiar', 'info');
-            return;
-        }
         if (!validos.length || invalidos.length) {
             toast(invalidos.length ? `E-mail inválido: ${invalidos.join(', ')}` : 'Informe ao menos um e-mail em "Para".', 'warning');
             $('cobPara').focus();
-            return;
-        }
-        if (qual === 'eml') {
-            baixarArquivo(`Cobranca-demandas-vencidas-${dataLocalISO()}.eml`, montarEml(validos, assunto, html), 'message/rfc822');
-            toast('Rascunho baixado — abra o arquivo .eml para editar e enviar no Outlook.', 'info');
             return;
         }
         await abrirRascunho(validos, itens, opcoesEmail(), html, texto, $('cobWeb').checked);
