@@ -204,13 +204,13 @@
             const ano = d.getFullYear() !== new Date().getFullYear() || sempreComAno ? ` ${d.getFullYear()}` : '';
             return `${d.getDate()} ${MESES_CURTOS[d.getMonth()]}${ano}`;
         }
+        // Data no formato DD/MM/AAAA (ex.: "Aberto em 25/11/2026").
+        function dataBR(iso) {
+            const d = dataISOLocal(iso);
+            return d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` : '';
+        }
         function templatePrazoDemanda(d) {
             const hoje = dataLocalISO();
-            // Data de abertura por extenso no formato "aberto em DD/MM/AAAA" (pedido do usuário em 18/12/2026).
-            const dtAbertura = dataISOLocal(d.dataAbertura);
-            const txtAberta = dtAbertura
-                ? `aberto em ${String(dtAbertura.getDate()).padStart(2, '0')}/${String(dtAbertura.getMonth() + 1).padStart(2, '0')}/${dtAbertura.getFullYear()}`
-                : '';
             const venceEm = diasEntreISO(hoje, d.vencimento);
 
             let situacao, rotulo;
@@ -232,7 +232,7 @@
 
             const detalhe = d.status === 'Concluído'
                 ? (d.dataConclusao ? `em ${dataCurtaISO(d.dataConclusao)}` : (d.vencimento ? `prazo ${dataCurtaISO(d.vencimento)}` : ''))
-                : [dataCurtaISO(d.vencimento), txtAberta].filter(Boolean).join(' · ');
+                : dataCurtaISO(d.vencimento);
             // Barra de tempo: quanto do intervalo abertura → vencimento já passou (só em aberto com as duas datas).
             let pctPrazo = null;
             if (['ok', 'alerta', 'atrasada'].includes(situacao) && d.dataAbertura) {
@@ -3073,7 +3073,7 @@
                                         <span data-icon="copy"></span>
                                     </button>
                                 </td>
-                                <td style="${corNumeroTitulo}"><span class="num-com-link"><strong>${numEsc}</strong>${htmlLinkCentral(d.numeroTicket || d.numero)}</span>${(d.numeroTicket && d.numeroTicket !== d.numero) || (d.numeroCss && d.numeroCss !== d.numero) || d.dataAbertura ? `<div class="num-refs">${d.numeroTicket && d.numeroTicket !== d.numero ? `<span title="Ticket na Central de Serviços">Ticket ${escapeHtml(d.numeroTicket)}</span>` : ''}${d.numeroCss && d.numeroCss !== d.numero ? `<span title="Número da CSS">CSS ${escapeHtml(d.numeroCss)}</span>` : ''}${d.dataAbertura ? `<span class="num-abertura" title="Aberta em ${escapeHtml(dataCurtaISO(d.dataAbertura, true))}">${escapeHtml(dataCurtaISO(d.dataAbertura))}</span>` : ''}</div>` : ''}</td>
+                                <td style="${corNumeroTitulo}"><span class="num-com-link"><strong>${numEsc}</strong>${htmlLinkCentral(d.numeroTicket || d.numero)}</span>${(d.numeroTicket && d.numeroTicket !== d.numero) || (d.numeroCss && d.numeroCss !== d.numero) || d.dataAbertura ? `<div class="num-refs">${d.numeroTicket && d.numeroTicket !== d.numero ? `<span title="Ticket na Central de Serviços">Ticket ${escapeHtml(d.numeroTicket)}</span>` : ''}${d.numeroCss && d.numeroCss !== d.numero ? `<span title="Número da CSS">CSS ${escapeHtml(d.numeroCss)}</span>` : ''}${d.dataAbertura ? `<span class="num-abertura" title="Aberta em ${escapeHtml(dataCurtaISO(d.dataAbertura, true))}">Aberto em ${escapeHtml(dataBR(d.dataAbertura))}</span>` : ''}</div>` : ''}</td>
                                 <td class="dm-col-titulo" style="${corNumeroTitulo}"><span class="dm-titulo" title="${tituloEsc}">${tituloEsc}</span>${templateDemandaParada(infoDemandaParada(d))}</td>
                                 <td style="text-align: center;">
                                     <div class="order-controls" onclick="event.stopPropagation();" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
