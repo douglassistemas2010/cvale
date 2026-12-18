@@ -103,7 +103,8 @@ as páginas; o `supabase-config.js` publicado lá aponta para o mesmo banco. Con
   (`https://outlook.office.com/mail/deeplink/compose?to=&subject=&body=`, limite 6000 caracteres), com caixa "Abrir no
   Outlook na web" no modal (desmarcar = `mailto:`, limite 1900, para o Outlook clássico). Link web **não validado no Outlook
   real** (só a URL gerada). Tira o contexto antes de cortar demandas; se cortar, avisa e a tabela completa fica copiada.
-  Destinatários e mensagens ficam salvos em "Opções da cobrança" (`#btnCobrarOpcoes`, abre o modal). Sem assinatura no texto
+  Destinatários e mensagens ficam salvos nas opções da cobrança (modal de `cobranca-email.js`; o botão de ajustes
+  `#btnCobrarOpcoes` foi removido da barra em 18/12/2026 a pedido do usuário — o listener segue tolerante a ele não existir). Sem assinatura no texto
   (o Outlook já anexa a padrão do usuário) e a mensagem final só fala em "concluída" (sem "cancelada"). A tabela tem
   colunas Nº | Demanda (título, ticket, contexto = descrição quando difere do título) | Frente | Prioridade | Status |
   Vencimento | Atraso, com linhas alternadas. O modal (`cobranca-email.js` + `cobranca-email.css`, carregados
