@@ -94,6 +94,10 @@
     }
 
     // ---------- montagem do e-mail ----------
+    function assuntoDe(itens, frente) {
+        return `Cobrança: ${plural(itens.length, 'demanda vencida', 'demandas vencidas')}${frente ? ' — ' + frente : ''} (${fmtData(dataLocalISO())})`;
+    }
+
     function paragrafosHtml(texto) {
         return String(texto || '').trim().split(/\n{2,}/).filter(Boolean)
             .map(p => `<p style="margin:0 0 12px 0;">${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
@@ -103,7 +107,7 @@
         const hoje = fmtData(dataLocalISO());
         const maior = itens.reduce((m, i) => Math.max(m, i.atraso), 0);
         const criticas = itens.filter(i => i.atraso > DIAS_ATRASO_CRITICO).length;
-        const assunto = `Cobrança: ${plural(itens.length, 'demanda vencida', 'demandas vencidas')}${opcoes.frente ? ' — ' + opcoes.frente : ''} (${hoje})`;
+        const assunto = assuntoDe(itens, opcoes.frente);
         const nome = nomeDoUsuario();
 
         const TD = 'padding:9px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top;font-size:13px;color:#1f2937;';
@@ -221,9 +225,36 @@ ${paragrafosHtml(opcoes.final)}
         setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
-    function abrirRascunhoMailto(para, assunto) {
+    // Rascunho no Outlook com o corpo JÁ preenchido: `mailto:` só aceita texto simples (sem tabela/cores) e a URL
+    // tem limite (~2000 caracteres no Outlook). Por isso o corpo é compacto (uma linha por demanda) e, se não couber,
+    // a lista é cortada com aviso do que ficou de fora.
+    const LIMITE_URL = 1900;
+
+    function linhaTexto({ d, atraso, frente }) {
+        return `- ${d.numero} - ${d.titulo} (${frente}, ${d.status || 'sem status'}) - venceu em ${fmtData(d.vencimento)}, ${plural(atraso, 'dia', 'dias')} de atraso`;
+    }
+
+    function montarMailto(para, itens, opcoes) {
+        const assunto = assuntoDe(itens, opcoes.frente);
+        const nome = nomeDoUsuario();
+        const corpo = (n) => {
+            const resto = itens.length - n;
+            return [
+                String(opcoes.inicial || '').trim(), '',
+                itens.slice(0, n).map(linhaTexto).join('\n'),
+                resto > 0 ? `\n(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} aqui por limite de tamanho)` : '',
+                '', String(opcoes.final || '').trim(), '', 'Atenciosamente,', nome
+            ].join('\n').replace(/\n/g, '\r\n');
+        };
+        const url = (n) => `mailto:${para.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo(n))}`;
+        let n = itens.length;
+        while (n > 1 && url(n).length > LIMITE_URL) n--;
+        return { url: url(n), incluidos: n, total: itens.length };
+    }
+
+    function abrirNoOutlook(url) {
         const a = document.createElement('a');
-        a.href = `mailto:${para.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(assunto)}`;
+        a.href = url;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -278,11 +309,11 @@ ${paragrafosHtml(opcoes.final)}
             <div class="cob-assunto"><span class="cob-assunto-rotulo">Assunto</span><span id="cobAssunto"></span></div>
             <div class="cob-previa" id="cobPrevia" aria-label="Pré-visualização do e-mail"></div>
             <div class="cob-acoes">
-                <button type="button" class="btn btn-primary" id="cobAbrir" title="Copia o e-mail formatado e abre o rascunho no Outlook; é só colar (Ctrl+V)">${ICONE_MAIL}<span>Abrir no Outlook</span></button>
-                <button type="button" class="btn btn-secondary" id="cobEml" title="Baixa um rascunho .eml que abre no Outlook já formatado">Baixar rascunho (.eml)</button>
+                <button type="button" class="btn btn-primary" id="cobAbrir" title="Abre o rascunho no Outlook com o corpo preenchido (texto simples)">${ICONE_MAIL}<span>Abrir no Outlook</span></button>
+                <button type="button" class="btn btn-secondary" id="cobEml" title="Baixa um rascunho .eml com a tabela formatada, que abre no Outlook">Baixar rascunho formatado (.eml)</button>
                 <button type="button" class="btn btn-secondary" id="cobCopiar" title="Copia o e-mail formatado para colar onde quiser">Copiar</button>
             </div>
-            <div class="cob-dica">O app não envia nada: você revisa o rascunho no Outlook e envia por lá.</div>
+            <div class="cob-dica">O app não envia nada: o Outlook abre com o rascunho e você revisa e envia por lá. O rascunho direto é texto simples; para a tabela colorida use o .eml ou Copiar.</div>
         </div>
     </div>
 </div>`;
@@ -423,9 +454,40 @@ ${paragrafosHtml(opcoes.final)}
             toast('Rascunho baixado — abra o arquivo .eml para editar e enviar no Outlook.', 'info');
             return;
         }
-        const copiou = await copiarFormatado(html, texto);
-        abrirRascunhoMailto(validos, assunto);
-        toast(copiou ? '📋 E-mail formatado copiado — no rascunho do Outlook, cole com Ctrl+V' : 'Rascunho aberto, mas não foi possível copiar o texto — use "Copiar".', copiou ? 'info' : 'warning');
+        const r = montarMailto(validos, itens, opcoesEmail());
+        if (r.incluidos < r.total) {
+            const copiou = await copiarFormatado(html, texto);
+            abrirNoOutlook(r.url);
+            toast(copiou ? `Rascunho aberto com ${r.incluidos} de ${r.total} demandas. A lista completa formatada foi copiada — cole com Ctrl+V.` : `Rascunho aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).`, 'warning');
+            return;
+        }
+        abrirNoOutlook(r.url);
+    }
+
+    // Clique direto em "Cobrar": abre o Outlook com tudo preenchido (todas as vencidas, destinatários salvos).
+    async function cobrarDireto() {
+        if (!window.app) return;
+        const itens = vencidas();
+        if (!itens.length) {
+            toast('Nenhuma demanda vencida no momento.', 'success');
+            return;
+        }
+        const prefs = lerPrefs();
+        const { validos } = lerDestinatarios(prefs.para['']);
+        const opcoes = { frente: '', inicial: prefs.inicial, final: prefs.final };
+        const r = montarMailto(validos, itens, opcoes);
+        if (r.incluidos < r.total) {
+            // Copia ANTES de abrir o Outlook (depois a página perde o foco e a cópia pode falhar)
+            const { html, texto } = montarEmail(itens, { ...opcoes, descricao: prefs.descricao, ultima: prefs.ultima });
+            const ok = await copiarFormatado(html, texto);
+            abrirNoOutlook(r.url);
+            toast(ok ? `Rascunho aberto com ${r.incluidos} de ${r.total} demandas. A lista completa formatada foi copiada — cole com Ctrl+V.` : `Rascunho aberto com ${r.incluidos} de ${r.total} demandas (limite de tamanho).`, 'warning');
+            return;
+        }
+        abrirNoOutlook(r.url);
+        if (!validos.length) {
+            toast('Rascunho aberto sem destinatário — defina os e-mails em "Opções da cobrança".', 'info');
+        }
     }
 
     function abrir() {
@@ -446,6 +508,7 @@ ${paragrafosHtml(opcoes.final)}
         $('modalCobranca')?.classList.remove('active');
     }
 
-    document.getElementById('btnCobrarEmail')?.addEventListener('click', abrir);
-    window.CobrancaEmail = { abrir, fechar, montarEmail };
+    document.getElementById('btnCobrarEmail')?.addEventListener('click', cobrarDireto);
+    document.getElementById('btnCobrarOpcoes')?.addEventListener('click', abrir);
+    window.CobrancaEmail = { abrir, fechar, cobrarDireto, montarEmail, montarMailto };
 })();
