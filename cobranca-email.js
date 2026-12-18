@@ -216,24 +216,43 @@ ${paragrafosHtml(opcoes.final)}
     const LIMITE_MAILTO = 2000;
     const LIMITE_URL_WEB = 12000;
 
-    function blocoTexto({ d, atraso, frente }, indice, opcoes, comDescricao) {
-        const linhas = [`${indice + 1}. Demanda ${d.numero} – ${d.titulo}`];
-        if (d.numeroTicket && d.numeroTicket !== d.numero) linhas.push(`   Ticket: ${d.numeroTicket}`);
+    // O link (mailto ou Outlook na web) só aceita texto simples: HTML aparece com as tags (testado em 18/12/2026).
+    // Por isso a "tabela" é uma linha por demanda com colunas separadas por " | " (o Outlook usa fonte proporcional,
+    // então alinhar com espaços não funciona). A tabela colorida de verdade vai para a área de transferência.
+    const CABECALHO_TABELA = 'Nº | Demanda | Título | Frente | Prioridade | Situação | Prazo previsto | Atraso';
+
+    function linhaTabela({ d, atraso, frente }, indice) {
+        const demanda = d.numeroTicket && d.numeroTicket !== d.numero ? `${d.numero} (ticket ${d.numeroTicket})` : d.numero;
+        return [
+            indice + 1,
+            demanda,
+            resumir(d.titulo, 80),
+            frente,
+            d.prioridade || '-',
+            d.status || '-',
+            d.vencimento ? fmtData(d.vencimento) : '-',
+            plural(atraso, 'dia', 'dias')
+        ].join(' | ');
+    }
+
+    function detalheTexto({ d }, indice, opcoes, comDescricao) {
+        const linhas = [];
         if (comDescricao && temContexto(d)) linhas.push(`   Descrição: ${resumir(d.descricao, 260)}`);
-        linhas.push(`   Frente: ${frente} | Prioridade: ${d.prioridade || 'não informada'} | Situação: ${d.status || 'não informada'}`);
-        linhas.push(`   Prazo previsto: ${d.vencimento ? fmtData(d.vencimento) : 'não informado'} (vencido há ${plural(atraso, 'dia', 'dias')})`);
         const nota = opcoes.ultima ? ultimaInteracao(d) : null;
         if (nota) linhas.push(`   Última interação (${fmtData(nota.em)}): ${resumir(nota.texto, 200)}`);
-        return linhas.join('\n');
+        return linhas.length ? `${indice + 1}. Demanda ${d.numero}\n${linhas.join('\n')}` : '';
     }
 
     // Corpo em texto simples. `n` limita a quantidade de demandas (só em último caso, com aviso no próprio e-mail).
     function montarTexto(itens, opcoes, n = itens.length, comDescricao = opcoes.descricao !== false) {
         const resto = itens.length - n;
+        const lista = itens.slice(0, n);
+        const detalhes = lista.map((item, i) => detalheTexto(item, i, opcoes, comDescricao)).filter(Boolean);
         return [
             String(opcoes.inicial || '').trim(),
             contextoDe(itens.length),
-            itens.slice(0, n).map((item, i) => blocoTexto(item, i, opcoes, comDescricao)).join('\n\n'),
+            [CABECALHO_TABELA, ...lista.map(linhaTabela)].join('\n'),
+            detalhes.length ? `Detalhamento:\n\n${detalhes.join('\n\n')}` : '',
             resto > 0 ? `(+ ${plural(resto, 'demanda vencida não listada', 'demandas vencidas não listadas')} por limite de tamanho do e-mail)` : '',
             String(opcoes.final || '').trim()
         ].filter(Boolean).join('\n\n');

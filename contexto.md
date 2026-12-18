@@ -33,6 +33,13 @@ de verdade atual; para ver os dados reais em produção é preciso consultar a A
   prazo previsto e dias vencidos) → pedido de atualização do andamento e nova previsão de regularização → "Equipe GECLI".
   A assinatura do próprio Outlook é acrescentada por ele depois. Textos padrão versionados (`versaoTextos: 2` no
   `localStorage`): textos gravados pelas versões antigas são trocados uma vez pelos novos.
+- **Demandas em linhas tabuladas** (18/12/2026, `?v=20261218d`): o link (web ou `mailto:`) **só aceita texto simples**.
+  Testado com UI Automation: HTML (`<table>`) aparece com as tags literais nos dois caminhos e `bodyType=HTML` não abre
+  rascunho. Por isso o corpo traz o cabeçalho `Nº | Demanda | Título | Frente | Prioridade | Situação | Prazo previsto |
+  Atraso` e uma linha por demanda (ticket entre parênteses quando difere do nº). Depois vem a seção "Detalhamento"
+  (descrição/última interação) só das demandas que têm o que acrescentar. Alinhar colunas com espaços não funciona,
+  porque o Outlook usa fonte proporcional. A tabela colorida continua indo para a área de transferência. Validado no
+  Outlook na web real com as 6 vencidas: corpo completo, do cabeçalho à última linha e "Equipe GECLI".
 - Histórico das rodadas anteriores abaixo (mantido).
 
 ## Cobrança por e-mail das demandas vencidas (18/12/2026)
